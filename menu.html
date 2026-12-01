@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Menu</title>
+<style>
+:root{--text:#f5f7fa}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:transparent;color:var(--text);font-family:Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+#menu{position:absolute;right:8px;top:58px;background:#1f2b3a;border-radius:20px;padding:6px 0;width:272px;display:block;z-index:30;box-shadow:0 10px 32px #000b;overflow:hidden}
+#menu .mi{display:flex;align-items:center;gap:20px;padding:0 18px;height:50px;font-size:16.5px;cursor:pointer;color:var(--text)}
+#menu .mi:active{background:rgba(255,255,255,.07)}
+#menu .mi svg{width:24px;height:24px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+#menu .mi .sp{flex:1}
+#menu .mi svg.chev{width:20px;height:20px;opacity:.7}
+#menu .mi.red{color:#ee6a68}
+#menu .sep{height:8px;background:rgba(255,255,255,.07);margin:4px 0}
+#subPanel{display:none}
+#menu.sub #mainPanel{display:none}
+#menu.sub #subPanel{display:block}
+#subPanel .mi.hd2{font-weight:600;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:4px}
+#subPanel .mi{gap:14px}
+
+</style>
+</head>
+<body>
+<div id="menu">
+    <div id="mainPanel">
+      <div class="mi" id="mMute"><svg viewBox="0 0 24 24"><path d="M3 10v4h4l5 4V6L7 10H3z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span id="muteLbl">Mute</span><span class="sp"></span><svg class="chev" id="muteChev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></div>
+      <div class="sep"></div>
+      <div class="mi" id="mVideo"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg><span>Video Call</span></div>
+      <div class="mi" id="mSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Search</span></div>
+      <div class="mi" id="mAdd"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20c0-4 3-6 7-6M18 8v6M15 11h6"/></svg><span id="mAddL">Add to contacts</span></div>
+      <div class="mi" id="mWall"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span>Change Wallpaper</span></div>
+      <div class="mi" id="mClear"><svg viewBox="0 0 24 24"><path d="M19 3l-7 9M8 12l4 4M4 21c4 0 7-2 8-5l-4-4c-4 1-6 4-6 7 0 1 1 2 2 2z"/></svg><span>Clear History</span></div>
+      <div class="mi" id="mDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>Delete chat</span></div>
+      <div class="mi red" id="mBlock"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span id="mBlockL">Block user</span></div>
+    </div>
+    <div id="subPanel">
+      <div class="mi hd2" id="subBack"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Mute</span></div>
+      <div class="mi" data-m="3600000"><span>Mute for 1 hour</span></div>
+      <div class="mi" data-m="28800000"><span>Mute for 8 hours</span></div>
+      <div class="mi" data-m="172800000"><span>Mute for 2 days</span></div>
+      <div class="mi" data-m="inf"><span>Mute forever</span></div>
+    </div>
+  </div>
+<script>
+/* menu.html: chat.html er iframe overlay. Action gulo parent (chat.html) e postMessage hoye jay. */
+const $ = id => document.getElementById(id);
+const send = (name, ...args) => parent.postMessage({ mxMenu: name, args: args }, "*");
+
+document.addEventListener("click", e => { if (!e.target.closest("#menu")) send("close"); });
+
+$("mMute").onclick = () => { if ($("muteLbl").textContent === "Unmute") send("mute", 0); else $("menu").classList.add("sub"); };
+$("subBack").onclick = () => $("menu").classList.remove("sub");
+document.querySelectorAll("#subPanel [data-m]").forEach(el => {
+  el.onclick = () => { const v = el.getAttribute("data-m"); send("mute", v === "inf" ? Infinity : Number(v)); };
+});
+$("mVideo").onclick = () => send("video");
+$("mSearch").onclick = () => send("search");
+$("mAdd").onclick = () => send("contact");
+$("mWall").onclick = () => send("wallpaper");
+$("mClear").onclick = () => send("clear");
+$("mDel").onclick = () => send("del");
+$("mBlock").onclick = () => send("block");
+
+window.addEventListener("message", e => {
+  const st = e.data && e.data.mxState;
+  if (!st) return;
+  $("menu").classList.remove("sub");
+  $("muteLbl").textContent = st.muted ? "Unmute" : "Mute";
+  $("muteChev").style.display = st.muted ? "none" : "";
+  $("mAddL").textContent = st.isFriend ? "Remove contact" : "Add to contacts";
+  $("mBlockL").textContent = st.iBlocked ? "Unblock user" : "Block user";
+  if (st.top) $("menu").style.top = st.top + "px";
+});
+</script>
+</body>
+</html>

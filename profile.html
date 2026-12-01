@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#151d27">
+<title>Arohi Keya</title>
+<style>
+:root{
+  --bg:#151d27;
+  --card:#1e2833;
+  --btn:#222d39;
+  --text:#ffffff;
+  --sub:#7d8b99;
+  --accent:#5eb5f7;
+  --circle:rgba(33,45,58,.92);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+body{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+/* top bar */
+.top{display:flex;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 0}
+.circle{width:44px;height:44px;border-radius:50%;background:var(--circle);display:flex;align-items:center;justify-content:center}
+.circle svg{width:24px;height:24px}
+.circle:active,.act:active,.row:active{opacity:.7}
+
+/* header */
+.head{display:flex;flex-direction:column;align-items:center;margin-top:-6px;padding:0 16px}
+.avatar{width:90px;height:90px;border-radius:50%;overflow:hidden;background:#5cb8e6;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:500}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.name{font-size:21px;font-weight:600;margin-top:16px;text-align:center;word-break:break-word}
+.seen{font-size:14px;color:var(--sub);margin-top:4px}
+.seen.online{color:var(--accent)}
+
+/* action buttons */
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:22px 12px 0}
+.act{background:var(--btn);border-radius:16px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:500;transition:opacity .15s}
+.act svg{width:24px;height:24px}
+
+/* info rows */
+.card{background:var(--card);border-radius:18px;margin:12px 12px 0;overflow:hidden}
+.info{padding:14px 18px}
+.info .val{font-size:17px}
+.info .lbl{font-size:14px;color:var(--sub);margin-top:3px}
+.row{display:flex;align-items:center;gap:22px;width:100%;padding:16px 18px;text-align:left;font-size:17px;transition:opacity .15s}
+.row svg{width:26px;height:26px;color:var(--sub);flex:none}
+
+/* ad band */
+.posts{margin-top:16px;padding:0;display:flex;justify-content:center;align-items:center;min-height:300px;background:#1a232d;overflow:hidden}
+.posts iframe{display:block;max-width:100%}
+
+#toast{position:fixed;left:50%;bottom:calc(36px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#0d131a;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <button class="circle" id="back" aria-label="Back">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg>
+  </button>
+  <button class="circle" id="more" aria-label="More">
+    <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+  </button>
+</div>
+
+<div class="head">
+  <div class="avatar" id="avatar"></div>
+  <div class="name" id="name"></div>
+  <div class="seen" id="seen"></div>
+</div>
+
+<div class="actions">
+  <button class="act" id="aMsg">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.9 2 11.7c0 2.6 1.3 4.9 3.4 6.5-.1 1.2-.6 2.4-1.5 3.3-.3.3 0 .8.4.7 1.9-.3 3.5-1 4.7-1.9 1 .3 2 .4 3 .4 5.5 0 10-3.9 10-8.9S17.500 3 12 3z"/></svg>
+    Message
+  </button>
+  <button class="act" id="aMute">
+    <svg id="muteIco" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.500 2.500 0 0 0 2.400-1.800h-4.800A2.500 2.500 0 0 0 12 22zm7-6.200V11a7 7 0 0 0-5.500-6.800V3.500a1.500 1.500 0 0 0-3 0v.7A7 7 0 0 0 5 11v4.800l-1.700 1.700v1h17.400v-1L19 15.800z"/></svg>
+    <span id="muteLbl">Mute</span>
+  </button>
+  <button class="act" id="aCall">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.500 15.300c-1.200 0-2.400-.2-3.500-.6a1 1 0 0 0-1 .2l-2.200 2.200a15 15 0 0 1-6.500-6.500l2.200-2.200c.3-.3.400-.7.200-1A11 11 0 0 1 9.100 3.500 1 1 0 0 0 8.100 2.500H4.500A1 1 0 0 0 3.500 3.500C3.500 13.200 10.800 20.500 20.500 20.500a1 1 0 0 0 1-1v-3.200a1 1 0 0 0-1-1z"/></svg>
+    Call
+  </button>
+  <button class="act" id="aVid">
+    <svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15.500 10.500l6-3.500v10l-6-3.500z"/></svg>
+    Video
+  </button>
+</div>
+
+<div class="card info" id="phoneCard">
+  <div class="val" id="phone"></div>
+  <div class="lbl">Mobile</div>
+</div>
+
+<div class="card">
+  <button class="row" id="addContact">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 20c0-3.900 3.100-6 7-6M18 8v6M15 11h6"/></svg>
+    <span id="addLbl">Add to contacts</span>
+  </button>
+</div>
+
+<div class="posts">
+<script>
+  atOptions = {
+    'key' : 'c8556a70de8cec766df70b47c4fea59d',
+    'format' : 'iframe',
+    'height' : 300,
+    'width' : 160,
+    'params' : {}
+  };
+</script>
+<script data-cfasync="false" src="https://bicea.org/22/c8556a70de8cec766df70b47c4fea59d"></script>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ====== Eikhane profile er info change korte parba ====== */
+const PROFILE = {
+  name: "Arohi Keya",
+  // imgbb link (https://ibb.co.com/1Wm3xWb) er direct image. Ekta load na hole porerta try korbe
+  photos: [
+    "https://i.ibb.co/ZDM3CDN/IMG-1f446fc5-66f2-4760-a8cf-e7e9b7db3743.jpg",
+    "https://i.ibb.co.com/ZDM3CDN/IMG-1f446fc5-66f2-4760-a8cf-e7e9b7db3743.jpg"
+  ],
+  phone: "+880 1874467640",
+  status: "last seen recently" // "online" likhle blue hoye dekhabe
+};
+// Onno page er path alada hole eikhane change koro
+const CHAT_PAGE = "chat.html", CALL_PAGE = "call.html";
+
+const $ = id => document.getElementById(id);
+const P = new URLSearchParams(location.search);
+const UID = P.get("uid") || "";
+const ID = UID || "arohi_keya";
+// chat.html ei key gula theke porte pare: localStorage.getItem("muted_" + uid) === "1"
+const KEYS = { mute: "muted_" + ID, added: "contact_" + ID };
+const store = {
+  get(k) { try { return localStorage.getItem(KEYS[k]) === "1"; } catch (_) { return false; } },
+  set(k, v) { try { localStorage.setItem(KEYS[k], v ? "1" : "0"); } catch (_) {} }
+};
+const q = extra => "?" + (UID ? "uid=" + encodeURIComponent(UID) + "&" : "") + extra;
+
+function toast(t) {
+  const el = $("toast"); el.textContent = t; el.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+/* fill */
+document.title = PROFILE.name;
+$("name").textContent = PROFILE.name;
+$("seen").textContent = PROFILE.status;
+$("seen").classList.toggle("online", PROFILE.status === "online");
+if (PROFILE.phone) $("phone").textContent = PROFILE.phone; else $("phoneCard").style.display = "none";
+
+const av = $("avatar");
+function showInitial() { av.textContent = (PROFILE.name.trim()[0] || "U").toUpperCase(); }
+function loadPhoto(i) {
+  if (i >= PROFILE.photos.length) return showInitial();
+  const img = new Image();
+  img.alt = PROFILE.name;
+  img.referrerPolicy = "no-referrer";
+  img.onerror = () => { img.remove(); loadPhoto(i + 1); };
+  img.src = PROFILE.photos[i];
+  av.appendChild(img);
+}
+loadPhoto(0);
+
+/* mute */
+function paintMute() {
+  const m = store.get("mute");
+  $("muteLbl").textContent = m ? "Unmute" : "Mute";
+  $("muteIco").style.opacity = m ? .55 : 1;
+}
+$("aMute").onclick = () => {
+  const m = !store.get("mute"); store.set("mute", m); paintMute();
+  toast(m ? "Notifications muted" : "Notifications on");
+};
+paintMute();
+
+/* add to contacts */
+function paintAdd() { $("addLbl").textContent = store.get("added") ? "Remove from contacts" : "Add to contacts"; }
+$("addContact").onclick = () => {
+  const a = !store.get("added"); store.set("added", a); paintAdd();
+  toast(a ? "Added to contacts" : "Removed from contacts");
+};
+paintAdd();
+
+/* navigation */
+$("aMsg").onclick  = () => location.href = CHAT_PAGE + (UID ? "?uid=" + encodeURIComponent(UID) : "");
+$("aCall").onclick = () => location.href = CALL_PAGE + q("start=1");
+$("aVid").onclick  = () => location.href = CALL_PAGE + q("start=1&video=1");
+$("back").onclick  = () => { if (history.length > 1) history.back(); else location.href = CHAT_PAGE; };
+$("more").onclick  = () => toast("More options coming soon");
+</script>
+</body>
+</html>

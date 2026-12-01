@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Call</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#3a8fe0;color:#fff;font-family:Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+#toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1b2735;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:300;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+
+/* ================= CALL SCREEN ================= */
+#call{position:fixed;inset:0;z-index:100;display:none;overflow:hidden;
+  background:linear-gradient(180deg, #3a8fe0 0%, #5a66e0 50%, #7b42e0 100%)}
+#call.open{display:block}
+
+/* Video Elements */
+#rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#10141c;opacity:0;pointer-events:none;transition:opacity .25s;z-index:1}
+#call.rvon #rv{opacity:1}
+#lv{position:absolute;top:calc(60px + env(safe-area-inset-top,0px));right:12px;width:92px;height:130px;object-fit:cover;border-radius:14px;background:#111;border:1.5px solid rgba(255,255,255,.3);transform:scaleX(-1);z-index:4;display:none}
+#call.lvon #lv{display:block}
+
+/* Top Info */
+#ctop{position:absolute;left:0;right:0;top:calc(22px + env(safe-area-inset-top,0px));text-align:center;z-index:5;font-size:15px;font-weight:600;text-shadow:0 1px 4px #0008;display:none;pointer-events:none}
+#call.rvon #ctop{display:block}
+
+/* Middle Avatar Info */
+#cmid{position:absolute;left:0;right:0;top:calc(105px + env(safe-area-inset-top,0px));z-index:3;display:flex;flex-direction:column;align-items:center;transition:opacity .2s}
+#call.rvon #cmid{opacity:0;pointer-events:none}
+.rg2{width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;animation:pulse 2.2s ease-in-out infinite}
+.rg1{width:142px;height:142px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center}
+#cav{width:127px;height:127px;border-radius:50%;overflow:hidden;background:#5cb8e6}
+#cav .ini{font-size:58px;font-weight:500;display:flex;align-items:center;justify-content:center;height:100%}
+#cav img{width:100%;height:100%;object-fit:cover}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+
+#cnm{font-size:26px;font-weight:500;margin-top:20px;letter-spacing:.3px;max-width:80%;text-align:center;word-break:break-word}
+#cst{font-size:16px;margin-top:10px;color:rgba(255,255,255,.85);min-height:22px}
+
+/* Bottom Buttons */
+#cbtns{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-evenly;align-items:center;z-index:6;padding:0 10px}
+.cb{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:#fff}
+.cb button{width:60px;height:60px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s,background .15s}
+.cb button:active{transform:scale(.92)}
+.cb button svg{width:28px;height:28px}
+.cb button.on{background:#fff;color:#7a45e0}
+.cb button.end{background:#f21f2f;color:#fff}
+
+#flipCont { display: none; }
+
+/* ===== Own camera FULL SCREEN while requesting / ringing / connecting (imo style) ===== */
+#call.lfull{background:#000}
+#call.lfull #lv{top:0;right:0;left:0;bottom:0;width:100%;height:100%;border-radius:0;border:0;z-index:1}
+#call.lfull::before,#call.lfull::after{content:"";position:absolute;left:0;right:0;z-index:2;pointer-events:none}
+#call.lfull::before{top:0;height:220px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
+#call.lfull::after{bottom:0;height:220px;background:linear-gradient(0deg,rgba(0,0,0,.55),transparent)}
+#call.lfull .rg2{display:none}
+#call.lfull #cmid{top:calc(40px + env(safe-area-inset-top,0px));text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#call.lfull #cnm{margin-top:0;font-size:28px}
+#call.lfull #cst{margin-top:6px}
+</style>
+</head>
+<body>
+
+<div id="call">
+  <video id="rv" autoplay playsinline></video>
+  <video id="lv" autoplay playsinline muted></video>
+  
+  <div id="ctop"><span id="ctn"></span> · <span id="ctt">00:00</span></div>
+  
+  <div id="cmid">
+    <div class="rg2"><div class="rg1"><div id="cav"></div></div></div>
+    <div id="cnm"></div>
+    <div id="cst"></div>
+  </div>
+
+  <div id="cbtns">
+    <div class="cb" id="spkCont">
+      <button id="bSpk" aria-label="Speaker"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9.5v5h3.6L11.5 19V5L6.6 9.5H3z"/><path d="M14.5 8.5a4.5 4.5 0 0 1 0 7M17 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <span>Speaker</span>
+    </div>
+    <div class="cb" id="flipCont">
+      <button id="bFlip" aria-label="Flip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M8 12h8"/><path d="M12 8v8"/></svg></button>
+      <span>Flip</span>
+    </div>
+    <div class="cb">
+      <button id="bVid" aria-label="Start Video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z" fill="currentColor" stroke="none"/><path d="M3 3l18 18" stroke-width="2.4"/></svg></button>
+      <span id="vidLbl">Start Video</span>
+    </div>
+    <div class="cb">
+      <button id="bMic" aria-label="Mute"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <span>Mute</span>
+    </div>
+    <div class="cb">
+      <button class="end" id="bEnd" aria-label="End Call"><svg viewBox="0 0 24 24" fill="currentColor" style="transform:rotate(135deg)"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></button>
+      <span>End Call</span>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyA8FQdGo-67I1RcuIt6qE0Qvi4zIONw1Cs",
+  authDomain: "dating-3182f.firebaseapp.com",
+  databaseURL: "https://dating-3182f-default-rtdb.firebaseio.com",
+  projectId: "dating-3182f",
+  appId: "1:442014957178:web:3eefba4ac486583c63c5c3"
+};
+const ICE_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(), db = firebase.database(), fdb = firebase.firestore();
+const FV = firebase.firestore.FieldValue;
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const P = new URLSearchParams(location.search);
+const START = P.get("start") === "1", VIDEO = P.get("video") === "1", ANSWER = P.get("answer"), PARAM_UID = P.get("uid");
+const nameCache = {};
+let me = null, OTHER = PARAM_UID || null, chatId = "";
+const CHAT_PAGE = "chat.html"; // fallback: call.html er pashe-i same folder er chat.html
+// Je page theke call khulse (chat page) shekhane-i fire jabe; na pele fallback
+function chatUrl() {
+  try {
+    if (document.referrer) {
+      const u = new URL(document.referrer);
+      if (u.origin === location.origin && !/\/call(\.html|\/|$)/i.test(u.pathname) && u.pathname !== location.pathname) return u.href;
+    }
+  } catch (_) {}
+  return CHAT_PAGE + (PARAM_UID ? "?uid=" + encodeURIComponent(PARAM_UID) : "");
+}
+const RETURN = chatUrl();
+
+function leave() {
+  location.replace(RETURN); // call shesh hole always chat.html e jabe
+}
+
+function toast(t) {
+  const el = $("toast"); el.textContent = t; el.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+function mmss(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+function getUser(uid) {
+  if (nameCache[uid]) return Promise.resolve(nameCache[uid]);
+  return db.ref("users/" + uid).once("value").then(x => (nameCache[uid] = x.val() || {})).catch(() => ({}));
+}
+function initials(name) {
+  const w = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return "U";
+  return (w[0][0] + (w[1] ? w[1][0] : "")).toUpperCase();
+}
+
+/* ======================= CALL STATE ======================= */
+let pc = null, localStream = null, vTrack = null, vSender = null, videoOn = false;
+let callRef = null, callUnsubs = [], presenceListener = null;
+let pendingCands = [], localCands = [], peerInfo = {}, callPeer = null;
+let callState = "idle", isCaller = false, docReady = false, remoteSet = false, ringTimeout = null, timerI = null, dotsI = null, secs = 0, spkOn = false;
+
+const VID_OFF_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z" fill="currentColor" stroke="none"/><path d="M3 3l18 18" stroke-width="2.4"/></svg>`;
+const VID_ON_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>`;
+
+// Own video full screen until call is connected (and peer video not showing)
+function updateLayout() {
+  const c = $("call");
+  const full = videoOn && callState !== "connected" && callState !== "idle" && !c.classList.contains("rvon");
+  c.classList.toggle("lfull", full);
+}
+function setVidUI(on) {
+  $("call").classList.toggle("lvon", on);
+  $("spkCont").style.display = on ? "none" : "flex";
+  $("flipCont").style.display = on ? "flex" : "none";
+  $("bVid").classList.toggle("on", on);
+  $("vidLbl").textContent = on ? "Stop Video" : "Start Video";
+  $("bVid").innerHTML = on ? VID_ON_SVG : VID_OFF_SVG;
+  updateLayout();
+}
+
+function setStatus(base, dots) {
+  clearInterval(dotsI); dotsI = null;
+  const el = $("cst");
+  if (!dots) { el.textContent = base; return; }
+  let n = 0;
+  const f = () => { el.textContent = base + " " + ". ".repeat((n++ % 3) + 1).trim().split("").join(" "); };
+  f(); dotsI = setInterval(f, 500);
+}
+
+function openCallUI(status, dots) {
+  $("call").classList.add("open");
+  $("call").classList.remove("rvon", "lvon", "lfull");
+  $("cnm").textContent = peerInfo.name || "User";
+  $("ctn").textContent = peerInfo.name || "User";
+  $("cav").innerHTML = peerInfo.photo ? `<img src="${esc(peerInfo.photo)}" alt="">` : `<div class="ini">${esc(initials(peerInfo.name))}</div>`;
+  setStatus(status, dots);
+  
+  ["bSpk", "bMic", "bVid"].forEach(id => $(id).classList.remove("on"));
+  $("vidLbl").textContent = "Start Video";
+  $("bVid").innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z" fill="currentColor" stroke="none"/><path d="M3 3l18 18" stroke-width="2.4"/></svg>`;
+  $("spkCont").style.display = "flex";
+  $("flipCont").style.display = "none";
+  
+  spkOn = false; videoOn = false; $("rv").volume = 1.0;
+  $("lv").srcObject = null;
+}
+
+function closeCallUI() {
+  $("call").classList.remove("open", "rvon", "lvon", "lfull");
+  $("rv").srcObject = null; $("lv").srcObject = null;
+  clearInterval(dotsI); dotsI = null;
+}
+
+async function getMedia(audioOnly = true) { 
+  return navigator.mediaDevices.getUserMedia({ audio: true, video: !audioOnly ? { facingMode: "user" } : false }); 
+}
+
+function newPC() {
+  pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+  if (localStream) localStream.getAudioTracks().forEach(t => pc.addTrack(t, localStream));
+  
+  const tr = pc.addTransceiver("video", { direction: "sendrecv" });
+  vSender = tr.sender;
+  if (vTrack) vSender.replaceTrack(vTrack).catch(() => {}); // ?video=1 hole shuru theke video pathabe
+
+  const rs = new MediaStream();
+  $("rv").srcObject = rs;
+  pc.ontrack = e => { 
+    (e.streams[0] ? e.streams[0].getTracks() : [e.track]).forEach(t => { 
+      if (!rs.getTracks().includes(t)) rs.addTrack(t); 
+    }); 
+    $("rv").play().catch(() => {}); 
+  };
+  pc.onicecandidate = e => {
+    if (!e.candidate || !callRef) return;
+    const data = { from: me.uid, cand: JSON.stringify(e.candidate) };
+    if (docReady) callRef.collection("candidates").add(data).catch(() => {});
+    else localCands.push(data);
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc && pc.connectionState === "connected") onConnected();
+  };
+}
+
+function flushLocalCands() { docReady = true; localCands.splice(0).forEach(d => callRef.collection("candidates").add(d).catch(() => {})); }
+function listenCands() {
+  callUnsubs.push(callRef.collection("candidates").onSnapshot(s => {
+    s.docChanges().forEach(ch => {
+      if (ch.type !== "added") return;
+      const d = ch.doc.data(); if (d.from === me.uid) return;
+      let c; try { c = JSON.parse(d.cand); } catch (_) { return; }
+      if (pc && remoteSet) pc.addIceCandidate(c).catch(() => {}); else pendingCands.push(c);
+    });
+  }));
+}
+function flushRemoteCands() { remoteSet = true; pendingCands.splice(0).forEach(c => pc && pc.addIceCandidate(c).catch(() => {})); }
+
+function onConnected() {
+  if (callState === "connected") return;
+  callState = "connected";
+  updateLayout();
+  clearTimeout(ringTimeout);
+  secs = 0;
+  setStatus("00:00", false);
+  timerI = setInterval(() => {
+    secs++;
+    const t = mmss(secs);
+    if (!dotsI) $("cst").textContent = t;
+    $("ctt").textContent = t;
+  }, 1000);
+}
+
+function watchCallDoc() {
+  callUnsubs.push(callRef.onSnapshot(s => {
+    if (callState === "idle") return;
+    if (!s.exists) { endCall(false, "Call ended"); return; }
+    const d = s.data();
+    if (isCaller && d.answer && !remoteSet && pc) {
+      pc.setRemoteDescription(d.answer).then(flushRemoteCands).catch(e => console.warn("answer:", e));
+      if (callState === "calling") setStatus("Connecting", true);
+    }
+    
+    const pv = !!d["v_" + callPeer];
+    $("call").classList.toggle("rvon", pv);
+    updateLayout();
+    if (pv) $("rv").play().catch(() => {});
+    
+    if (d.status === "declined") endCall(false, "Call declined");
+    else if (d.status === "ended" || d.status === "missed") endCall(false, "Call ended");
+  }));
+}
+
+// ----------------------------------------------------
+// Main Call Logic
+// ----------------------------------------------------
+async function startCall() {
+  if (callState !== "idle") return;
+  if (!navigator.mediaDevices || !window.RTCPeerConnection) { toast("Call requires HTTPS"); setTimeout(leave, 1500); return; }
+
+  // Direct visit e test mode
+  if (!OTHER) {
+    me = me || { uid: "test_user" };
+    OTHER = "test_peer";
+    peerInfo = { name: "QP", photo: "" };
+  } else {
+    callPeer = OTHER; 
+    peerInfo = await getUser(OTHER);
+    if(!peerInfo.name) peerInfo.name = "User";
+  }
+
+  if (PARAM_UID && !me) { toast("Please login first"); setTimeout(leave, 1500); return; }
+  try { localStream = await getMedia(!VIDEO); } catch (e) { toast("Please allow Microphone/Camera"); setTimeout(leave, 1500); return; }
+  
+  if (VIDEO) {
+    vTrack = localStream.getVideoTracks()[0];
+    videoOn = true;
+  }
+
+  isCaller = true; callState = "calling"; remoteSet = false; docReady = false; localCands = []; pendingCands = [];
+  openCallUI("Requesting", true);
+  if (VIDEO && vTrack) {
+    $("lv").srcObject = new MediaStream([vTrack]);
+    $("lv").play().catch(() => {});
+    videoOn = true;
+    setVidUI(true);
+  }
+
+  // DB e call doc create kora (only if real user)
+  if (PARAM_UID) {
+    callRef = fdb.collection("calls").doc();
+    newPC();
+    
+    // ----------------------------------------------------
+    // Requesting vs Ringing Logic
+    // ----------------------------------------------------
+    if (presenceListener) db.ref("chatPresence").off("value", presenceListener);
+    presenceListener = db.ref("chatPresence").on("value", snap => {
+      if (callState !== "calling") return;
+      let isOnline = false;
+      snap.forEach(child => {
+        if (child.key === me.uid) return; // skip self
+        const val = child.val();
+        // Jodi 4 minute er moddhe active thake
+        if (val && (Date.now() - val.t < 240000) && !val.busy) {
+          isOnline = true;
+        }
+      });
+
+      if (isOnline) {
+        setStatus("Ringing", true); // User ache, tai Ringing hobe
+      } else {
+        setStatus("Requesting", true); // User nei, tai shudhu Requesting thakbe
+      }
+    });
+
+    // Send Offer
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await callRef.set({
+        callerId: me.uid, calleeId: callPeer, members: [me.uid, callPeer],
+        status: "ringing",
+        offer: { type: offer.type, sdp: offer.sdp },
+        ["v_" + me.uid]: videoOn,
+        createdAt: FV.serverTimestamp()
+      });
+      flushLocalCands();
+      watchCallDoc(); listenCands();
+      
+      // Call timeout (45 seconds)
+      ringTimeout = setTimeout(() => {
+        if (callState === "calling") { 
+          callRef.update({ status: "missed" }).catch(() => {}); 
+          endCall(true, "No answer"); 
+        }
+      }, 45000);
+    } catch (e) {
+      endCall(false, "Call failed: " + (e.code || e.message));
+    }
+  } else {
+    // Test mode (Direct visit) - just show UI
+    setStatus("Requesting", true);
+    // Test mode e Ringing logic dekhate chaile
+    if (presenceListener) db.ref("chatPresence").off("value", presenceListener);
+    presenceListener = db.ref("chatPresence").on("value", snap => {
+      if (callState !== "calling") return;
+      let isOnline = false;
+      snap.forEach(child => {
+        if (child.key === (me ? me.uid : "test")) return;
+        const val = child.val();
+        if (val && (Date.now() - val.t < 240000) && !val.busy) isOnline = true;
+      });
+      if (isOnline) setStatus("Ringing", true);
+      else setStatus("Requesting", true);
+    });
+  }
+}
+
+// ----------------------------------------------------
+async function acceptCall(callId) {
+  if (callState !== "idle") return;
+  if (!navigator.mediaDevices || !window.RTCPeerConnection) return toast("Call requires HTTPS");
+  if (!me) return toast("Please login first");
+  
+  callRef = fdb.collection("calls").doc(callId);
+  let d;
+  try { const s = await callRef.get(); if (!s.exists) return toast("Call ended"); d = s.data(); }
+  catch (e) { return toast("Cannot fetch call"); }
+  
+  if (d.status !== "ringing" || d.calleeId !== me.uid) return toast("Call ended");
+  
+  callPeer = d.callerId; peerInfo = await getUser(d.callerId);
+  if(!peerInfo.name) peerInfo.name = "User";
+  
+  try { localStream = await getMedia(); } catch (e) { callRef.update({ status: "declined" }).catch(() => {}); return toast("Please allow Microphone"); }
+  
+  isCaller = false; callState = "connecting"; remoteSet = false; docReady = true; localCands = []; pendingCands = [];
+  openCallUI("Connecting", true);
+  newPC();
+  
+  try {
+    await pc.setRemoteDescription(d.offer);
+    flushRemoteCands();
+    
+    const ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    await callRef.update({ answer: { type: ans.type, sdp: ans.sdp }, status: "accepted" });
+    
+    watchCallDoc(); listenCands();
+    ringTimeout = setTimeout(() => { if (callState === "connecting") endCall(true, "Connection failed"); }, 30000);
+  } catch (e) {
+    endCall(true, "Could not connect");
+  }
+}
+
+function endCall(local, msg) {
+  if (callState === "idle" && local === false) return; 
+  callState = "idle";
+  clearTimeout(ringTimeout); clearInterval(timerI);
+  if (presenceListener) { db.ref("chatPresence").off("value", presenceListener); presenceListener = null; }
+  
+  callUnsubs.splice(0).forEach(u => { try { u(); } catch (_) {} });
+  try { pc && pc.close(); } catch (_) {}
+  pc = null; vSender = null;
+  
+  if (localStream) localStream.getTracks().forEach(t => t.stop());
+  if (vTrack) vTrack.stop();
+  localStream = null; vTrack = null; videoOn = false;
+  
+  closeCallUI();
+  
+  if (callRef && local) { 
+    isCaller ? callRef.delete().catch(() => {}) : callRef.update({ status: "ended" }).catch(() => {}); 
+  }
+  
+  if (msg) toast(msg);
+  setTimeout(leave, msg ? 1000 : 200);
+}
+
+/* ======================= BUTTON EVENTS ======================= */
+$("bEnd").onclick = () => {
+  try { endCall(true); } catch (e) { console.warn(e); }
+  leave(); // End Call click korlei sathe sathe chat page e jabe
+};
+
+$("bMic").onclick = () => {
+  if (!localStream) return toast("Connecting...");
+  const t = localStream.getAudioTracks()[0];
+  if (!t) return toast("No Mic found");
+  
+  t.enabled = !t.enabled; 
+  $("bMic").classList.toggle("on", !t.enabled);
+  toast(t.enabled ? "Microphone On" : "Microphone Muted");
+};
+
+$("bSpk").onclick = () => {
+  spkOn = !spkOn; 
+  $("rv").volume = spkOn ? 1.0 : 0.5; 
+  $("bSpk").classList.toggle("on", spkOn);
+  toast(spkOn ? "Speaker On" : "Speaker Off");
+};
+
+$("bVid").onclick = async () => {
+  if (callState === "idle") return toast("Connecting...");
+  
+  if (!videoOn) {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+      vTrack = s.getVideoTracks()[0];
+      
+      if (!vSender && pc) {
+        const tr = pc.addTransceiver("video", { direction: "sendrecv" });
+        vSender = tr.sender;
+      }
+      if (vSender) await vSender.replaceTrack(vTrack);
+      
+      $("lv").srcObject = new MediaStream([vTrack]);
+      $("lv").play().catch(e => console.log("Video play error:", e));
+      
+      videoOn = true;
+      setVidUI(true);
+
+    } catch (e) { 
+      toast("Camera Permission denied"); 
+    }
+  } else {
+    try { if (vSender) await vSender.replaceTrack(null); } catch (_) {}
+    if (vTrack) vTrack.stop(); 
+    vTrack = null; videoOn = false;
+    
+    $("lv").srcObject = null;
+    setVidUI(false);
+  }
+  if (callRef) callRef.update({ ["v_" + me.uid]: videoOn }).catch(() => {});
+};
+
+$("bFlip").onclick = async () => {
+  if (!videoOn || !vSender || !vTrack) return;
+  try {
+    const currentFacing = vTrack.getSettings().facingMode || "user";
+    const newFacing = currentFacing === "user" ? "environment" : "user";
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: newFacing } });
+    const newTrack = s.getVideoTracks()[0];
+    
+    await vSender.replaceTrack(newTrack);
+    vTrack.stop();
+    vTrack = newTrack;
+    
+    $("lv").srcObject = new MediaStream([vTrack]);
+    $("lv").play().catch(() => {});
+    $("lv").style.transform = newFacing === "user" ? "scaleX(-1)" : "none";
+  } catch (e) {
+    toast("Could not flip camera");
+  }
+};
+
+window.addEventListener("pagehide", () => {
+  if (callState !== "idle") { try { endCall(true); } catch (_) {} }
+});
+
+/* ---------- BOOT (Direct Visit / Nil screen fix) ---------- */
+let booted = false;
+auth.onAuthStateChanged(async user => {
+  if (booted) return; 
+  booted = true;
+  
+  if (user) me = user;
+  
+  if (ANSWER) { 
+    await acceptCall(ANSWER); 
+    if (callState === "idle") setTimeout(leave, 1500); 
+  } else if (START) {
+    await startCall();
+  } else {
+    // Direct visit (Nil screen thekanor jonno UI force open)
+    $("call").classList.add("open");
+    peerInfo = { name: "QP", photo: "" };
+    
+    // Auto call start kora hobe test mode e jate sob button kaj kore
+    setTimeout(() => {
+        startCall(); 
+    }, 500);
+  }
+});
+</script>
+</body>
+</html>

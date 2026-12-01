@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat</title>
+<style>
+:root{
+  --bg1:#0b1520; --bg2:#101f2e; --bg3:#0a1119;
+  --pill:rgba(30,42,56,.88); --pill-border:rgba(255,255,255,.06);
+  --text:#f2f6fa; --muted:#8fa1b3;
+  --accent:#2a8cf7; --mine:#2b6cb0; --theirs:#1f2e3d;
+  --card:rgba(60,76,92,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color:var(--text);
+  background:linear-gradient(170deg,var(--bg2) 0%,var(--bg1) 45%,var(--bg3) 100%);
+  overflow:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260' fill='none' stroke='%23c9d8e6' stroke-opacity='.16' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='40' cy='40' r='14'/><path d='M34 38h.01M46 38h.01M34 46q6 5 12 0'/><path d='M120 30l6 12 13 2-10 9 3 13-12-6-12 6 3-13-10-9 13-2z'/><rect x='200' y='24' width='34' height='24' rx='4'/><path d='M200 28l17 11 17-11'/><path d='M30 120c0-14 22-14 22 0s-22 14-22 0z'/><path d='M90 110h30l-4 34H94z'/><path d='M96 110c0-10 18-10 18 0'/><circle cx='190' cy='125' r='16'/><path d='M190 109v32M174 125h32'/><path d='M40 200q14-24 28 0'/><path d='M60 188l8 6'/><path d='M120 190l18 18M138 190l-18 18'/><path d='M200 190c10-10 24 4 12 16l-12 10-12-10c-12-12 2-26 12-16z'/><circle cx='235' cy='235' r='3'/><circle cx='15' cy='250' r='3'/><path d='M150 245h40'/></svg>");
+  background-size:260px 260px;
+}
+.app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column}
+
+/* header */
+.top{display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 9px 6px}
+.pill{background:var(--pill);border:1px solid var(--pill-border);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:999px}
+.btn{width:38px;height:38px;border:0;color:var(--text);cursor:pointer;display:grid;place-items:center;flex:none;text-decoration:none;background:none}
+.btn.pill{background:var(--pill)}
+.btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.who{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;text-decoration:none;color:inherit}
+.avatar{width:34px;height:34px;border-radius:50%;flex:none;background:linear-gradient(135deg,#e86a92,#8a5cf5);display:grid;place-items:center;font-weight:700;font-size:15px;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.who-text{min-width:0}
+.name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.right{display:flex;flex:none;padding:0 3px}
+.right .btn{width:36px}
+
+/* messages */
+.msgs{flex:1;overflow-y:auto;padding:10px 10px 6px;display:flex;flex-direction:column;gap:5px}
+.empty{margin:auto;width:min(66%,260px);text-align:center;background:var(--card);border-radius:20px;padding:16px 14px 18px}
+.empty p{font-size:13.5px;line-height:1.4}
+.empty p + p{margin-top:10px}
+.empty button{margin-top:8px;background:none;border:0;font-size:52px;cursor:pointer;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.bubble{max-width:78%;padding:7px 11px 5px;border-radius:17px;font-size:14.5px;line-height:1.35;word-wrap:break-word;white-space:pre-wrap}
+.bubble small{display:block;text-align:right;font-size:10px;opacity:.65;margin-top:2px}
+.mine{align-self:flex-end;background:var(--mine);border-bottom-right-radius:5px}
+.theirs{align-self:flex-start;background:var(--theirs);border-bottom-left-radius:5px}
+
+/* composer */
+.bar{display:flex;align-items:center;gap:7px;margin:6px 9px calc(env(safe-area-inset-bottom,0px) + 9px);padding:5px 5px 5px 9px}
+.gif{flex:none;border:2px solid var(--muted);color:var(--muted);background:none;font-weight:800;font-size:10px;border-radius:7px;padding:2px 4px;cursor:pointer}
+.bar input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font-size:15.5px;padding:9px 3px}
+.bar input::placeholder{color:var(--muted)}
+.bar .btn{width:34px;height:34px;color:var(--muted)}
+.round{width:42px;height:42px;border-radius:50%;border:0;cursor:pointer;flex:none;background:var(--accent);color:#fff;display:grid;place-items:center;text-decoration:none}
+.round svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hidden{display:none!important}
+.btn:focus-visible,.round:focus-visible,.who:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar input,.bar input:focus{outline:none!important;box-shadow:none!important}
+.bubble img{display:block;max-width:100%;max-height:260px;border-radius:12px;margin-bottom:3px}
+.fileCard{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.fileCard i{font-style:normal;font-size:22px}
+.fileCard span small{display:block;text-align:left;font-size:10.5px;margin-top:0}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <a class="btn pill" id="backBtn" href="index.html" aria-label="Back">
+      <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+
+    <a class="who pill" id="profileLink" href="profile.html" aria-label="Open profile">
+      <div class="avatar" id="avatar">A</div>
+      <div class="who-text">
+        <div class="name" id="name">Arohi Keya</div>
+        <div class="status" id="status">last seen at 1:39 AM</div>
+      </div>
+    </a>
+
+    <div class="right pill">
+      <a class="btn" id="callLink" href="call.html" aria-label="Call">
+        <svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
+      </a>
+      <a class="btn" id="menuLink" href="menu.html" aria-label="Menu">
+        <svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="msgs" id="msgs">
+    <div class="empty" id="empty">
+      <p><b>No messages here yet…</b></p>
+      <p>Send a message or tap the greeting below.</p>
+      <button id="greet" type="button" aria-label="Send greeting">🐐</button>
+    </div>
+  </main>
+
+  <form class="bar pill" id="form" autocomplete="off">
+    <button type="button" class="gif" aria-label="GIF">GIF</button>
+    <input id="input" type="text" placeholder="Message" enterkeyhint="send">
+    <button type="button" class="btn" id="attachBtn" aria-label="Attach">
+      <svg viewBox="0 0 24 24"><path d="M21.4 11l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+    </button>
+
+    <button type="button" class="round" id="cameraLink" aria-label="Camera">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><rect x="3" y="3" width="18" height="18" rx="5"/></svg>
+    </button>
+    <input type="file" id="fileInput" class="hidden">
+    <input type="file" id="camInput" class="hidden" accept="image/*" capture="environment">
+    <button class="round hidden" id="sendBtn" type="submit" aria-label="Send">
+      <svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
+    </button>
+  </form>
+</div>
+
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var uid  = q.get("uid")  || q.get("id") || "";
+  var name = q.get("name") || "Arohi Keya";
+  var photo = q.get("photo") || "https://i.ibb.co/FqKT4t8v/IMG-1f446fc5-66f2-4760-a8cf-e7e9b7db3743.jpg";
+  var suffix = uid ? "?uid=" + encodeURIComponent(uid) + "&name=" + encodeURIComponent(name) : "";
+
+  document.getElementById("profileLink").href = "profile.html" + suffix;
+  document.getElementById("callLink").href    = "call.html" + suffix;
+  document.getElementById("menuLink").href    = "menu.html" + suffix;
+
+  document.getElementById("name").textContent = name;
+  var av = document.getElementById("avatar");
+  if (photo) { av.innerHTML = '<img alt="" src="' + photo.replace(/"/g,"") + '">';
+    av.firstChild.onerror = function(){ av.textContent = name.charAt(0).toUpperCase(); }; }
+  else { av.textContent = name.charAt(0).toUpperCase(); }
+
+  var msgs = document.getElementById("msgs");
+  var empty = document.getElementById("empty");
+  var input = document.getElementById("input");
+  var cam = document.getElementById("cameraLink");
+  var sendBtn = document.getElementById("sendBtn");
+
+  // Always start fresh: clear any old saved messages for this chat
+  try { localStorage.removeItem("chat_" + (uid || name)); } catch(e) {}
+
+  function timeStr(t){
+    var d = new Date(t), h = d.getHours(), m = d.getMinutes();
+    return (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + " " + (h >= 12 ? "PM" : "AM");
+  }
+  function size(n){ return n>1048576 ? (n/1048576).toFixed(1)+" MB" : Math.max(1,Math.round(n/1024))+" KB"; }
+  function draw(m){
+    empty.classList.add("hidden");
+    var b = document.createElement("div");
+    b.className = "bubble " + (m.me ? "mine" : "theirs");
+    if (m.img) { var im = document.createElement("img"); im.src = m.img; im.alt = ""; b.appendChild(im); }
+    if (m.file) {
+      var f = document.createElement("div"); f.className = "fileCard";
+      f.innerHTML = "<i>\ud83d\udcc4</i>";
+      var sp = document.createElement("span"); sp.textContent = m.file;
+      var sm = document.createElement("small"); sm.textContent = m.size || "";
+      sp.appendChild(sm); f.appendChild(sp); b.appendChild(f);
+    }
+    if (m.text) { var t = document.createElement("div"); t.textContent = m.text; b.appendChild(t); }
+    var s = document.createElement("small");
+    s.textContent = timeStr(m.t) + " \u2713";
+    b.appendChild(s);
+    msgs.appendChild(b);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+  function send(text){
+    text = (text || "").trim();
+    if (!text) return;
+    draw({ text: text, me: true, t: Date.now() });
+  }
+  function sendInput(){
+    send(input.value);
+    input.value = "";
+    toggle();
+  }
+  function sendFile(file){
+    if (!file) return;
+    var m = { me: true, t: Date.now() };
+    if (file.type && file.type.indexOf("image/") === 0) { m.img = URL.createObjectURL(file); }
+    else { m.file = file.name; m.size = size(file.size); }
+    draw(m);
+  }
+
+  function toggle(){
+    var has = input.value.trim().length > 0;
+    cam.classList.toggle("hidden", has);
+    sendBtn.classList.toggle("hidden", !has);
+  }
+  input.addEventListener("input", toggle);
+  input.addEventListener("keydown", function(e){
+    if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); sendInput(); }
+  });
+  document.getElementById("form").addEventListener("submit", function(e){ e.preventDefault(); sendInput(); });
+  sendBtn.addEventListener("click", function(e){ e.preventDefault(); sendInput(); });
+
+  var fileInput = document.getElementById("fileInput");
+  var camInput = document.getElementById("camInput");
+  document.getElementById("attachBtn").addEventListener("click", function(){ fileInput.click(); });
+  cam.addEventListener("click", function(){ camInput.click(); });
+  fileInput.addEventListener("change", function(){ sendFile(fileInput.files[0]); fileInput.value = ""; });
+  camInput.addEventListener("change", function(){ sendFile(camInput.files[0]); camInput.value = ""; });
+  document.getElementById("greet").addEventListener("click", function(){ send("👋 Hello!"); });
+})();
+</script>
+</body>
+</html>
