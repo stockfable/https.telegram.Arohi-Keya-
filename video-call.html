@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Video Call</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+
+#toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1b2735;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:300;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+
+/* ================= MAIN CALL SCREEN ================= */
+#call{position:fixed;inset:0;z-index:100;display:none;overflow:hidden;background:#000;}
+#call.open{display:block}
+
+/* Remote Video (Full Screen) */
+#rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1;z-index:1;background:#000}
+
+/* Top Bar */
+#topBar{position:absolute;top:0;left:0;right:0;padding:calc(16px + env(safe-area-inset-top,0px)) 20px 40px;display:flex;justify-content:space-between;align-items:center;z-index:10;background:linear-gradient(180deg, rgba(0,0,0,0.7) 0%, transparent 100%);}
+#topBar svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;cursor:pointer}
+#topBar .emoji{font-size:20px;letter-spacing:2px}
+
+/* User Info (Name & Timer) */
+#userInfo{position:absolute;top:calc(60px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;z-index:9;display:flex;flex-direction:column;align-items:center;text-shadow:0 1px 4px rgba(0,0,0,0.8);transition:opacity 0.3s;}
+#cnm{font-size:24px;font-weight:400;margin-bottom:4px;}
+#timerWrap{display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;opacity:0.9;}
+#timerWrap svg{width:14px;height:14px;fill:#fff;}
+
+/* Local Video (PiP) */
+#lv{position:absolute;bottom:calc(130px + env(safe-area-inset-bottom,0px));right:16px;width:100px;height:140px;object-fit:cover;border-radius:12px;background:#222;z-index:5;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.6);transform:scaleX(-1);}
+#call.lvon #lv{display:block;}
+
+/* Bottom Bar */
+#bottomBar{position:absolute;bottom:0;left:0;right:0;padding:20px 10px calc(24px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-evenly;align-items:center;z-index:10;background:linear-gradient(0deg, rgba(0,0,0,0.8) 0%, transparent 100%);}
+
+.btn-group{display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;width:70px;}
+.btn-circle{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;transition:background 0.2s, transform 0.1s;}
+.btn-circle:active{transform:scale(0.92);}
+.btn-circle svg{width:28px;height:28px;fill:#fff;}
+.btn-circle.end-call{background:#f21f2f;}
+.btn-text{font-size:12px;color:#fff;font-weight:400;letter-spacing:0.3px;}
+</style>
+</head>
+<body>
+
+<div id="call">
+  <video id="rv" autoplay playsinline></video>
+  <video id="lv" autoplay playsinline muted></video>
+  
+  <div id="topBar">
+    <!-- Back Arrow -->
+    <svg onclick="endCall(true)" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    <!-- Emojis -->
+    <div class="emoji">🙊🍋🎶</div>
+    <!-- Speaker Icon -->
+    <svg id="bSpkTop" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+  </div>
+
+  <div id="userInfo">
+    <div id="cnm">Loading...</div>
+    <div id="timerWrap">
+      <!-- Signal bars icon -->
+      <svg viewBox="0 0 24 24"><path d="M2 22h20V2L2 22zm18-2H6.83L20 6.83V20z"/></svg>
+      <span id="cst">00:00</span>
+    </div>
+  </div>
+
+  <div id="bottomBar">
+    
+    <!-- ১. Flip Camera (হুবহু ছবির মতো আইকন) -->
+    <div class="btn-group" id="flipCont" style="display: none;">
+      <div class="btn-circle" id="bFlip">
+        <svg viewBox="0 0 24 24">
+          <path d="M20 4h-3.17L15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-8 13c-2.76 0-5-2.24-5-5s2.24-5 5-5c1.82 0 3.41.97 4.29 2.44L14 10V7.5L18.5 12 14 16.5V14h-2c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3h2c0-2.76-2.24-5-5-5z"/>
+        </svg>
+      </div>
+      <span class="btn-text">Flip</span>
+    </div>
+
+    <!-- ২. Video Toggle (হুবহু ছবির মতো আইকন) -->
+    <div class="btn-group">
+      <div class="btn-circle" id="bVid">
+        <svg viewBox="0 0 24 24">
+          <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/>
+        </svg>
+      </div>
+      <span class="btn-text" id="vidLbl">Video</span>
+    </div>
+
+    <!-- ৩. Mute Mic (হুবহু ছবির মতো আইকন) -->
+    <div class="btn-group">
+      <div class="btn-circle" id="bMic">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/>
+        </svg>
+      </div>
+      <span class="btn-text">Mute</span>
+    </div>
+
+    <!-- ৪. End Call (হুবহু ছবির মতো লাল বাটন ও আইকন) -->
+    <div class="btn-group" onclick="endCall(true)">
+      <div class="btn-circle end-call" id="bEnd">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.1-.7-.28-.79-.73-1.68-1.36-2.66-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/>
+        </svg>
+      </div>
+      <span class="btn-text">End Call</span>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyA8FQdGo-67I1RcuIt6qE0Qvi4zIONw1Cs",
+  authDomain: "dating-3182f.firebaseapp.com",
+  databaseURL: "https://dating-3182f-default-rtdb.firebaseio.com",
+  projectId: "dating-3182f",
+  appId: "1:442014957178:web:3eefba4ac486583c63c5c3"
+};
+const ICE_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(), db = firebase.database(), fdb = firebase.firestore();
+const FV = firebase.firestore.FieldValue;
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const P = new URLSearchParams(location.search);
+const START = P.get("start") === "1", VIDEO = P.get("video") === "1", ANSWER = P.get("answer"), PARAM_UID = P.get("uid");
+const nameCache = {};
+let me = null, OTHER = PARAM_UID || null;
+const CHAT_PAGE = "chat.html"; 
+
+function chatUrl() {
+  try {
+    if (document.referrer) {
+      const u = new URL(document.referrer);
+      if (u.origin === location.origin && !/\/call(\.html|\/|$)/i.test(u.pathname) && u.pathname !== location.pathname) return u.href;
+    }
+  } catch (_) {}
+  return CHAT_PAGE + (PARAM_UID ? "?uid=" + encodeURIComponent(PARAM_UID) : "");
+}
+const RETURN = chatUrl();
+
+function leave() { location.replace(RETURN); }
+
+function toast(t) {
+  const el = $("toast"); el.textContent = t; el.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+function mmss(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+function getUser(uid) {
+  if (nameCache[uid]) return Promise.resolve(nameCache[uid]);
+  return db.ref("users/" + uid).once("value").then(x => (nameCache[uid] = x.val() || {})).catch(() => ({}));
+}
+
+/* ======================= CALL STATE ======================= */
+let pc = null, localStream = null, vTrack = null, vSender = null, videoOn = false;
+let callRef = null, callUnsubs = [], presenceListener = null;
+let pendingCands = [], localCands = [], peerInfo = {}, callPeer = null;
+let callState = "idle", isCaller = false, docReady = false, remoteSet = false, ringTimeout = null, timerI = null, dotsI = null, secs = 0, spkOn = false;
+
+// SVG paths
+const VID_OFF_SVG = `<svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>`;
+const VID_ON_SVG = `<svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>`;
+const MIC_OFF_SVG = `<svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>`;
+const MIC_ON_SVG = `<svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>`;
+
+function setVidUI(on) {
+  $("call").classList.toggle("lvon", on);
+  $("flipCont").style.display = on ? "flex" : "none";
+  $("bVid").innerHTML = on ? VID_ON_SVG : VID_OFF_SVG;
+}
+
+function setStatus(base, dots) {
+  clearInterval(dotsI); dotsI = null;
+  const el = $("cst");
+  if (!dots) { el.textContent = base; return; }
+  let n = 0;
+  const f = () => { el.textContent = base + " " + ". ".repeat((n++ % 3) + 1).trim().split("").join(" "); };
+  f(); dotsI = setInterval(f, 500);
+}
+
+function openCallUI(status, dots) {
+  $("call").classList.add("open");
+  $("call").classList.remove("lvon", "connected");
+  $("cnm").textContent = peerInfo.name || "User";
+  setStatus(status, dots);
+  
+  $("bVid").innerHTML = VID_OFF_SVG;
+  $("bMic").innerHTML = MIC_ON_SVG;
+  spkOn = false; videoOn = false; $("rv").volume = 1.0;
+  $("lv").srcObject = null;
+  $("rv").style.opacity = "1";
+}
+
+function closeCallUI() {
+  $("call").classList.remove("open", "lvon", "connected");
+  $("rv").srcObject = null; $("lv").srcObject = null;
+  clearInterval(dotsI); dotsI = null;
+}
+
+async function getMedia(audioOnly = true) { 
+  return navigator.mediaDevices.getUserMedia({ audio: true, video: !audioOnly ? { facingMode: "user" } : false }); 
+}
+
+function newPC() {
+  pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+  if (localStream) localStream.getAudioTracks().forEach(t => pc.addTrack(t, localStream));
+  
+  const tr = pc.addTransceiver("video", { direction: "sendrecv" });
+  vSender = tr.sender;
+  if (vTrack) vSender.replaceTrack(vTrack).catch(() => {});
+
+  const rs = new MediaStream();
+  $("rv").srcObject = rs;
+  pc.ontrack = e => { 
+    (e.streams[0] ? e.streams[0].getTracks() : [e.track]).forEach(t => { 
+      if (!rs.getTracks().includes(t)) rs.addTrack(t); 
+    }); 
+    $("rv").play().catch(() => {}); 
+  };
+  pc.onicecandidate = e => {
+    if (!e.candidate || !callRef) return;
+    const data = { from: me.uid, cand: JSON.stringify(e.candidate) };
+    if (docReady) callRef.collection("candidates").add(data).catch(() => {});
+    else localCands.push(data);
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc && pc.connectionState === "connected") onConnected();
+  };
+}
+
+function flushLocalCands() { docReady = true; localCands.splice(0).forEach(d => callRef.collection("candidates").add(d).catch(() => {})); }
+function listenCands() {
+  callUnsubs.push(callRef.collection("candidates").onSnapshot(s => {
+    s.docChanges().forEach(ch => {
+      if (ch.type !== "added") return;
+      const d = ch.doc.data(); if (d.from === me.uid) return;
+      let c; try { c = JSON.parse(d.cand); } catch (_) { return; }
+      if (pc && remoteSet) pc.addIceCandidate(c).catch(() => {}); else pendingCands.push(c);
+    });
+  }));
+}
+function flushRemoteCands() { remoteSet = true; pendingCands.splice(0).forEach(c => pc && pc.addIceCandidate(c).catch(() => {})); }
+
+function onConnected() {
+  if (callState === "connected") return;
+  callState = "connected";
+  $("call").classList.add("connected");
+  clearTimeout(ringTimeout);
+  secs = 0;
+  setStatus("00:00", false);
+  timerI = setInterval(() => {
+    secs++;
+    const t = mmss(secs);
+    if (!dotsI) $("cst").textContent = t;
+  }, 1000);
+}
+
+function watchCallDoc() {
+  callUnsubs.push(callRef.onSnapshot(s => {
+    if (callState === "idle") return;
+    if (!s.exists) { endCall(false, "Call ended"); return; }
+    const d = s.data();
+    if (isCaller && d.answer && !remoteSet && pc) {
+      pc.setRemoteDescription(d.answer).then(flushRemoteCands).catch(e => console.warn("answer:", e));
+      if (callState === "calling") setStatus("Connecting", true);
+    }
+    
+    const pv = !!d["v_" + callPeer];
+    if (pv) $("rv").play().catch(() => {});
+    
+    if (d.status === "declined") endCall(false, "Call declined");
+    else if (d.status === "ended" || d.status === "missed") endCall(false, "Call ended");
+  }));
+}
+
+// ----------------------------------------------------
+// Main Call Logic
+// ----------------------------------------------------
+async function startCall() {
+  if (callState !== "idle") return;
+  if (!navigator.mediaDevices || !window.RTCPeerConnection) { toast("Call requires HTTPS"); setTimeout(leave, 1500); return; }
+
+  if (!OTHER) {
+    me = me || { uid: "test_user" };
+    OTHER = "test_peer";
+    peerInfo = { name: "Manuel Vonau", photo: "" }; // Test Name
+  } else {
+    callPeer = OTHER; 
+    peerInfo = await getUser(OTHER);
+    if(!peerInfo.name) peerInfo.name = "User";
+  }
+
+  if (PARAM_UID && !me) { toast("Please login first"); setTimeout(leave, 1500); return; }
+  try { localStream = await getMedia(!VIDEO); } catch (e) { toast("Please allow Microphone/Camera"); setTimeout(leave, 1500); return; }
+  
+  if (VIDEO) {
+    vTrack = localStream.getVideoTracks()[0];
+    videoOn = true;
+  }
+
+  isCaller = true; callState = "calling"; remoteSet = false; docReady = false; localCands = []; pendingCands = [];
+  openCallUI("Requesting", true);
+  
+  if (VIDEO && vTrack) {
+    $("lv").srcObject = new MediaStream([vTrack]);
+    $("lv").play().catch(() => {});
+    videoOn = true;
+    setVidUI(true);
+  }
+
+  if (PARAM_UID) {
+    callRef = fdb.collection("calls").doc();
+    newPC();
+    
+    if (presenceListener) db.ref("chatPresence").off("value", presenceListener);
+    presenceListener = db.ref("chatPresence").on("value", snap => {
+      if (callState !== "calling") return;
+      let isOnline = false;
+      snap.forEach(child => {
+        if (child.key === me.uid) return;
+        const val = child.val();
+        if (val && (Date.now() - val.t < 240000) && !val.busy) isOnline = true;
+      });
+      setStatus(isOnline ? "Ringing" : "Requesting", true);
+    });
+
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await callRef.set({
+        callerId: me.uid, calleeId: callPeer, members: [me.uid, callPeer],
+        status: "ringing",
+        offer: { type: offer.type, sdp: offer.sdp },
+        ["v_" + me.uid]: videoOn,
+        createdAt: FV.serverTimestamp()
+      });
+      flushLocalCands();
+      watchCallDoc(); listenCands();
+      
+      ringTimeout = setTimeout(() => {
+        if (callState === "calling") { 
+          callRef.update({ status: "missed" }).catch(() => {}); 
+          endCall(true, "No answer"); 
+        }
+      }, 45000);
+    } catch (e) {
+      endCall(false, "Call failed: " + (e.code || e.message));
+    }
+  } else {
+    setStatus("Requesting", true);
+    window.autoConnectTest = setTimeout(() => {
+        if (callState === "calling") {
+            onConnected();
+            toast("Call Connected");
+        }
+    }, 5000);
+  }
+}
+
+// ----------------------------------------------------
+// Auto Receive Logic (5 Seconds) for Callee
+// ----------------------------------------------------
+async function acceptCall(callId) {
+  if (callState !== "idle") return;
+  if (!navigator.mediaDevices || !window.RTCPeerConnection) return toast("Call requires HTTPS");
+  if (!me) return toast("Please login first");
+  
+  callRef = fdb.collection("calls").doc(callId);
+  let d;
+  try { const s = await callRef.get(); if (!s.exists) return toast("Call ended"); d = s.data(); }
+  catch (e) { return toast("Cannot fetch call"); }
+  
+  if (d.status !== "ringing" || d.calleeId !== me.uid) return toast("Call ended");
+  
+  callPeer = d.callerId; peerInfo = await getUser(d.callerId);
+  if(!peerInfo.name) peerInfo.name = "User";
+  
+  try { localStream = await getMedia(); } catch (e) { callRef.update({ status: "declined" }).catch(() => {}); return toast("Please allow Microphone"); }
+  
+  isCaller = false; callState = "ringing"; remoteSet = false; docReady = true; localCands = []; pendingCands = [];
+  openCallUI("Ringing", true);
+  
+  watchCallDoc(); 
+  
+  setTimeout(async () => {
+      if (callState !== "ringing") return;
+      
+      callState = "connecting";
+      openCallUI("Connecting", true);
+      newPC();
+      
+      try {
+        await pc.setRemoteDescription(d.offer);
+        flushRemoteCands();
+        
+        const ans = await pc.createAnswer();
+        await pc.setLocalDescription(ans);
+        await callRef.update({ answer: { type: ans.type, sdp: ans.sdp }, status: "accepted" });
+        
+        listenCands();
+        ringTimeout = setTimeout(() => { if (callState === "connecting") endCall(true, "Connection failed"); }, 30000);
+      } catch (e) {
+        endCall(true, "Could not connect");
+      }
+  }, 5000);
+}
+
+function endCall(local, msg) {
+  if (callState === "idle" && local === false) return; 
+  callState = "idle";
+  clearTimeout(ringTimeout); clearInterval(timerI); clearTimeout(window.autoConnectTest);
+  if (presenceListener) { db.ref("chatPresence").off("value", presenceListener); presenceListener = null; }
+  
+  callUnsubs.splice(0).forEach(u => { try { u(); } catch (_) {} });
+  try { pc && pc.close(); } catch (_) {}
+  pc = null; vSender = null;
+  
+  if (localStream) localStream.getTracks().forEach(t => t.stop());
+  if (vTrack) vTrack.stop();
+  localStream = null; vTrack = null; videoOn = false;
+  
+  closeCallUI();
+  
+  if (callRef && local) { 
+    isCaller ? callRef.delete().catch(() => {}) : callRef.update({ status: "ended" }).catch(() => {}); 
+  }
+  
+  if (msg) toast(msg);
+  setTimeout(leave, msg ? 1000 : 200);
+}
+
+/* ======================= BUTTON EVENTS ======================= */
+$("bEnd").onclick = () => { endCall(true); leave(); };
+
+$("bSpkTop").onclick = () => {
+  spkOn = !spkOn; 
+  $("rv").volume = spkOn ? 1.0 : 0.5; 
+  $("bSpkTop").style.opacity = spkOn ? "1" : "0.5";
+  toast(spkOn ? "Speaker On" : "Speaker Off");
+};
+
+$("bMic").onclick = () => {
+  if (!localStream) return toast("Connecting...");
+  const t = localStream.getAudioTracks()[0];
+  if (!t) return toast("No Mic found");
+  
+  t.enabled = !t.enabled; 
+  $("bMic").innerHTML = t.enabled ? MIC_ON_SVG : MIC_OFF_SVG;
+  $("bMic").style.background = t.enabled ? "rgba(255,255,255,0.15)" : "#fff";
+  $("bMic").style.fill = t.enabled ? "#fff" : "#000";
+  toast(t.enabled ? "Microphone On" : "Microphone Muted");
+};
+
+$("bVid").onclick = async () => {
+  if (callState === "idle") return toast("Connecting...");
+  
+  if (!videoOn) {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+      vTrack = s.getVideoTracks()[0];
+      
+      if (!vSender && pc) {
+        const tr = pc.addTransceiver("video", { direction: "sendrecv" });
+        vSender = tr.sender;
+      }
+      if (vSender) await vSender.replaceTrack(vTrack);
+      
+      $("lv").srcObject = new MediaStream([vTrack]);
+      $("lv").play().catch(e => console.log(e));
+      
+      videoOn = true;
+      setVidUI(true);
+
+    } catch (e) { 
+      toast("Camera Permission denied"); 
+    }
+  } else {
+    try { if (vSender) await vSender.replaceTrack(null); } catch (_) {}
+    if (vTrack) vTrack.stop(); 
+    vTrack = null; videoOn = false;
+    
+    $("lv").srcObject = null;
+    setVidUI(false);
+  }
+  if (callRef) callRef.update({ ["v_" + me.uid]: videoOn }).catch(() => {});
+};
+
+$("bFlip").onclick = async () => {
+  if (!videoOn || !vSender || !vTrack) return;
+  try {
+    const currentFacing = vTrack.getSettings().facingMode || "user";
+    const newFacing = currentFacing === "user" ? "environment" : "user";
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: newFacing } });
+    const newTrack = s.getVideoTracks()[0];
+    
+    await vSender.replaceTrack(newTrack);
+    vTrack.stop();
+    vTrack = newTrack;
+    
+    $("lv").srcObject = new MediaStream([vTrack]);
+    $("lv").play().catch(() => {});
+    $("lv").style.transform = newFacing === "user" ? "scaleX(-1)" : "none";
+  } catch (e) {
+    toast("Could not flip camera");
+  }
+};
+
+window.addEventListener("pagehide", () => {
+  if (callState !== "idle") { try { endCall(true); } catch (_) {} }
+});
+
+/* ---------- BOOT ---------- */
+let booted = false;
+auth.onAuthStateChanged(async user => {
+  if (booted) return; 
+  booted = true;
+  
+  if (user) me = user;
+  
+  if (ANSWER) { 
+    await acceptCall(ANSWER); 
+    if (callState === "idle") setTimeout(leave, 1500); 
+  } else if (START) {
+    await startCall();
+  } else {
+    $("call").classList.add("open");
+    peerInfo = { name: "Manuel Vonau", photo: "" };
+    setTimeout(() => { startCall(); }, 500);
+  }
+});
+</script>
+</body>
+</html>

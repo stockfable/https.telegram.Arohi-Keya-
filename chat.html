@@ -55,13 +55,14 @@ body::before{
 .theirs{align-self:flex-start;background:var(--theirs);border-bottom-left-radius:5px}
 
 /* composer */
-.bar{display:flex;align-items:center;gap:7px;margin:6px 9px calc(env(safe-area-inset-bottom,0px) + 9px);padding:5px 5px 5px 9px}
-.gif{flex:none;border:2px solid var(--muted);color:var(--muted);background:none;font-weight:800;font-size:10px;border-radius:7px;padding:2px 4px;cursor:pointer}
-.bar input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font-size:15.5px;padding:9px 3px}
+.bar{display:flex;align-items:center;gap:5px;margin:4px 9px calc(env(safe-area-inset-bottom,0px) + 7px);padding:3px 4px 3px 8px}
+.gif{flex:none;border:2px solid var(--muted);color:var(--muted);background:none;font-weight:800;font-size:8.5px;border-radius:6px;padding:1px 3px;cursor:pointer}
+.bar input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font-size:14px;padding:6px 2px}
 .bar input::placeholder{color:var(--muted)}
-.bar .btn{width:34px;height:34px;color:var(--muted)}
-.round{width:42px;height:42px;border-radius:50%;border:0;cursor:pointer;flex:none;background:var(--accent);color:#fff;display:grid;place-items:center;text-decoration:none}
-.round svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bar .btn{width:28px;height:28px;color:var(--muted)}
+.bar .btn svg{width:17px;height:17px}
+.round{width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;flex:none;background:var(--accent);color:#fff;display:grid;place-items:center;text-decoration:none}
+.round svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hidden{display:none!important}
 .btn:focus-visible,.round:focus-visible,.who:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .bar input,.bar input:focus{outline:none!important;box-shadow:none!important}
@@ -69,6 +70,52 @@ body::before{
 .fileCard{display:flex;align-items:center;gap:8px;font-size:13.5px}
 .fileCard i{font-style:normal;font-size:22px}
 .fileCard span small{display:block;text-align:left;font-size:10.5px;margin-top:0}
+
+/* ===== smoother chat box ===== */
+.bar{
+  background:linear-gradient(180deg,rgba(40,56,74,.78),rgba(24,36,50,.82));
+  border:1px solid rgba(255,255,255,.09);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
+  box-shadow:0 10px 28px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.07);
+  transition:box-shadow .25s,border-color .25s;
+}
+.bar:focus-within{border-color:rgba(42,140,247,.45);box-shadow:0 10px 28px rgba(0,0,0,.4),0 0 0 3px rgba(42,140,247,.12),inset 0 1px 0 rgba(255,255,255,.07)}
+.bar input{caret-color:var(--accent)}
+.round{background:linear-gradient(135deg,#3b9bff,#1f7be6);box-shadow:0 4px 12px rgba(42,140,247,.45);transition:transform .15s}
+.round:active{transform:scale(.92)}
+.bar .btn,.gif{transition:color .2s,border-color .2s}
+.bar .btn:active{color:var(--text)}
+.bubble{box-shadow:0 1px 3px rgba(0,0,0,.25);animation:pop .18s ease-out}
+.mine{background:linear-gradient(135deg,#3392f0,#2a78d6)}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+
+/* ===== menu popup ===== */
+.mback{position:fixed;inset:0;z-index:40;display:none}
+.mback.show{display:block}
+.menu{
+  position:fixed;z-index:41;right:8px;top:calc(env(safe-area-inset-top,0px) + 52px);width:min(256px,calc(100vw - 24px));
+  background:#202b3b;border-radius:22px;padding:4px 0;overflow:hidden;
+  box-shadow:0 18px 44px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.3);
+  transform-origin:top right;transform:scale(.9);opacity:0;pointer-events:none;
+  transition:transform .16s ease-out,opacity .16s ease-out;
+}
+.menu.show{transform:scale(1);opacity:1;pointer-events:auto}
+.mi{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;width:100%;height:47px;padding:0 18px;cursor:pointer;color:#eef3f8;font-size:15.5px;-webkit-tap-highlight-color:transparent}
+.mi:active{background:rgba(255,255,255,.07)}
+.mi svg{width:21px;height:21px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mi span{flex:1}
+.mi .chev{width:16px;height:16px;opacity:.6;flex:none}
+.mi.red{color:#ea6571}
+.msep{height:7px;background:#2b394b;margin:3px 0}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,30,42,.95);color:#fff;padding:9px 16px;border-radius:18px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:88%;text-align:center}
+#toast.show{opacity:1}
+.sbar{display:none;margin:0 9px 4px;padding:3px 12px}
+.sbar.show{display:flex;align-items:center;gap:8px}
+.sbar input{flex:1;background:none;border:0;outline:0;color:var(--text);font-size:14.5px;padding:9px 2px}
+.sbar input::placeholder{color:var(--muted)}
+.sbar button{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;padding:0 4px}
+body.wp{background-size:cover;background-position:center}
+body.wp::before{display:none}
 </style>
 </head>
 <body>
@@ -91,11 +138,18 @@ body::before{
       <a class="btn" id="callLink" href="call.html" aria-label="Call">
         <svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
       </a>
-      <a class="btn" id="menuLink" href="menu.html" aria-label="Menu">
+      <button type="button" class="btn" id="menuLink" aria-label="Menu">
         <svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
-      </a>
+      </button>
     </div>
   </header>
+
+
+  <!-- search bar -->
+  <div class="sbar pill" id="sbar">
+    <input id="sinput" type="text" placeholder="Search messages">
+    <button type="button" id="sclose" aria-label="Close search">&times;</button>
+  </div>
 
   <main class="msgs" id="msgs">
     <div class="empty" id="empty">
@@ -123,6 +177,23 @@ body::before{
   </form>
 </div>
 
+
+<div class="mback" id="mback"></div>
+<div class="menu" id="menu" role="menu">
+  <button class="mi" id="mMute"><svg viewBox="0 0 24 24"><path d="M3 10v4h4l5 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span id="mMuteT">Mute</span>
+    <svg class="chev" viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M9 5l7 7-7 7"/></svg></button>
+  <div class="msep"></div>
+  <button class="mi" id="mVideo"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l5-3v9l-5-3"/></svg><span>Video Call</span></button>
+  <button class="mi" id="mSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Search</span></button>
+  <button class="mi" id="mAdd"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.4-3.6 3-5.5 6-5.5M18 9v6M15 12h6"/></svg><span>Add to contacts</span></button>
+  <button class="mi" id="mWall"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="9" cy="9" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg><span>Change Wallpaper</span></button>
+  <button class="mi" id="mClear"><svg viewBox="0 0 24 24"><path d="M19 4l-8 8M9.5 11.5c-2.5 0-4 1.8-4 4 0 1.5-.8 2.6-2 3.2 4 .8 8.5 0 8.5-4.2 0-1.4-.9-3-2.5-3z"/></svg><span>Clear History</span></button>
+  <button class="mi" id="mDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7"/></svg><span>Delete chat</span></button>
+  <button class="mi red" id="mBlock"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg><span id="mBlockT">Block user</span></button>
+</div>
+<div id="toast"></div>
+<input type="file" id="wallInput" class="hidden" accept="image/*">
+
 <script>
 (function(){
   var q = new URLSearchParams(location.search);
@@ -133,7 +204,6 @@ body::before{
 
   document.getElementById("profileLink").href = "profile.html" + suffix;
   document.getElementById("callLink").href    = "call.html" + suffix;
-  document.getElementById("menuLink").href    = "menu.html" + suffix;
 
   document.getElementById("name").textContent = name;
   var av = document.getElementById("avatar");
@@ -211,6 +281,70 @@ body::before{
   fileInput.addEventListener("change", function(){ sendFile(fileInput.files[0]); fileInput.value = ""; });
   camInput.addEventListener("change", function(){ sendFile(camInput.files[0]); camInput.value = ""; });
   document.getElementById("greet").addEventListener("click", function(){ send("👋 Hello!"); });
+
+  /* ===== menu ===== */
+  var menu = document.getElementById("menu"), mback = document.getElementById("mback");
+  var toastEl = document.getElementById("toast");
+  function toast(t){ toastEl.textContent = t; toastEl.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function(){ toastEl.classList.remove("show"); }, 2000); }
+  function openMenu(){ menu.classList.add("show"); mback.classList.add("show"); }
+  function closeMenu(){ menu.classList.remove("show"); mback.classList.remove("show"); }
+  document.getElementById("menuLink").addEventListener("click", function(e){ e.preventDefault(); menu.classList.contains("show") ? closeMenu() : openMenu(); });
+  mback.addEventListener("click", closeMenu);
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeMenu(); });
+
+  var muted = false, blocked = false;
+  document.getElementById("mMute").addEventListener("click", function(){
+    muted = !muted; closeMenu();
+    document.getElementById("mMuteT").textContent = muted ? "Unmute" : "Mute";
+    toast(muted ? "Notifications muted" : "Notifications on");
+  });
+  document.getElementById("mVideo").addEventListener("click", function(){
+    closeMenu();
+    location.href = "call.html?start=1&video=1" + (uid ? "&uid=" + encodeURIComponent(uid) : "");
+  });
+  document.getElementById("mAdd").addEventListener("click", function(){ closeMenu(); toast("Added to contacts"); });
+
+  // search
+  var sbar = document.getElementById("sbar"), sinput = document.getElementById("sinput");
+  function runSearch(){
+    var v = sinput.value.trim().toLowerCase();
+    var bs = msgs.querySelectorAll(".bubble");
+    for (var i = 0; i < bs.length; i++) bs[i].style.display = (!v || bs[i].textContent.toLowerCase().indexOf(v) > -1) ? "" : "none";
+  }
+  document.getElementById("mSearch").addEventListener("click", function(){ closeMenu(); sbar.classList.add("show"); sinput.focus(); });
+  sinput.addEventListener("input", runSearch);
+  document.getElementById("sclose").addEventListener("click", function(){ sinput.value = ""; runSearch(); sbar.classList.remove("show"); });
+
+  // wallpaper
+  var wallInput = document.getElementById("wallInput");
+  document.getElementById("mWall").addEventListener("click", function(){ closeMenu(); wallInput.click(); });
+  wallInput.addEventListener("change", function(){
+    var f = wallInput.files[0]; if (!f) return;
+    document.body.style.backgroundImage = "url(" + URL.createObjectURL(f) + ")";
+    document.body.classList.add("wp");
+    wallInput.value = "";
+  });
+
+  // clear / delete / block
+  document.getElementById("mClear").addEventListener("click", function(){
+    closeMenu();
+    if (!confirm("Clear all messages?")) return;
+    var bs = msgs.querySelectorAll(".bubble"); for (var i = 0; i < bs.length; i++) bs[i].remove();
+    empty.classList.remove("hidden");
+    toast("History cleared");
+  });
+  document.getElementById("mDel").addEventListener("click", function(){
+    closeMenu();
+    if (confirm("Delete this chat?")) location.href = "index.html";
+  });
+  document.getElementById("mBlock").addEventListener("click", function(){
+    closeMenu();
+    blocked = !blocked;
+    document.getElementById("mBlockT").textContent = blocked ? "Unblock user" : "Block user";
+    input.disabled = blocked;
+    input.placeholder = blocked ? "You blocked this user" : "Message";
+    toast(blocked ? "User blocked" : "User unblocked");
+  });
 })();
 </script>
 </body>

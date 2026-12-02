@@ -6,6 +6,7 @@
 <title>Call</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--cam-w:90px;--cam-bottom:calc(100px + env(safe-area-inset-bottom,0px));--cam-right:12px} /* site-footer.js eta auto set kore, End Call er thik upore */
 html,body{height:100%;overflow:hidden;background:#3a8fe0;color:#fff;font-family:Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 #toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1b2735;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:300;max-width:90%;text-align:center}
 #toast.show{opacity:1}
@@ -15,19 +16,72 @@ html,body{height:100%;overflow:hidden;background:#3a8fe0;color:#fff;font-family:
   background:linear-gradient(180deg, #3a8fe0 0%, #5a66e0 50%, #7b42e0 100%)}
 #call.open{display:block}
 
-/* Video Elements */
-#rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#10141c;opacity:0;pointer-events:none;transition:opacity .25s;z-index:1}
+/* Background Video */
+#introVideo {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  background: #10141c; z-index: 1; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+#call.playVideo #introVideo { opacity: 1; }
+
+/* Remote Video */
+#rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#10141c;opacity:0;pointer-events:none;transition:opacity .3s;z-index:2}
 #call.rvon #rv{opacity:1}
-#lv{position:absolute;top:calc(60px + env(safe-area-inset-top,0px));right:12px;width:92px;height:130px;object-fit:cover;border-radius:14px;background:#111;border:1.5px solid rgba(255,255,255,.3);transform:scaleX(-1);z-index:4;display:none}
+
+/* নিজের ক্যামেরা (ছোট বা বড়) - Drag Enabled */
+#lv{
+  position:absolute;
+  top:auto;
+  bottom:var(--cam-bottom);
+  right:var(--cam-right);
+  width:var(--cam-w,90px);
+  height:calc(var(--cam-w,90px)*2.1);
+  object-fit:cover;
+  border-radius:6px;
+  background:#111;
+  border:1.5px solid rgba(255,255,255,.3);
+  transform:scaleX(-1);
+  z-index:4;
+  display:none;
+  transition:width 0.3s, height 0.3s, border-radius 0.3s;
+  cursor: grab;
+  touch-action: none; /* Drag enable */
+}
 #call.lvon #lv{display:block}
 
-/* Top Info */
-#ctop{position:absolute;left:0;right:0;top:calc(22px + env(safe-area-inset-top,0px));text-align:center;z-index:5;font-size:15px;font-weight:600;text-shadow:0 1px 4px #0008;display:none;pointer-events:none}
-#call.rvon #ctop{display:block}
+/* ===== Swap: nijer camera click korle boro, onnoder camera choto hoye upore dan pashe ===== */
+#call.swap #lv{top:0;left:0;right:0;bottom:0;width:100%;height:100%;border-radius:0;border:0;z-index:1;cursor:default;pointer-events:none}
+#call.swap #rv{
+  inset:auto;top:auto;bottom:var(--cam-bottom);right:var(--cam-right);left:auto;
+  width:var(--cam-w,90px);height:calc(var(--cam-w,90px)*2.1);border-radius:6px;border:1.5px solid rgba(255,255,255,.3);
+  z-index:4;pointer-events:auto;cursor:grab;touch-action:none;
+}
+#call.rvon.lvon #lv,#call.swap #rv{pointer-events:auto}
+#call.swap:not(.rvon) #introVideo{
+  inset:auto;top:auto;bottom:var(--cam-bottom);right:var(--cam-right);left:auto;
+  width:var(--cam-w,90px);height:calc(var(--cam-w,90px)*2.1);border-radius:6px;border:1.5px solid rgba(255,255,255,.3);
+  z-index:4;pointer-events:auto;cursor:grab;touch-action:none;
+}
+
+/* Top Info - নাম এবং টাইমার মাঝখানে */
+#ctop{
+  position:absolute;
+  left:0; right:0;
+  top:calc(30px + env(safe-area-inset-top,0px));
+  text-align:center;
+  z-index:5;
+  pointer-events:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+#ctn { font-size: 26px; font-weight: 500; text-shadow: 0 2px 5px rgba(0,0,0,0.8); margin-bottom: 4px;}
+#ctt { font-size: 15px; font-weight: 400; text-shadow: 0 1px 4px rgba(0,0,0,0.8); color: rgba(255,255,255,0.9);}
+#call.rvon #ctop { display: flex; }
+#call:not(.rvon):not(.playVideo) #ctop { display: none; }
 
 /* Middle Avatar Info */
-#cmid{position:absolute;left:0;right:0;top:calc(105px + env(safe-area-inset-top,0px));z-index:3;display:flex;flex-direction:column;align-items:center;transition:opacity .2s}
-#call.rvon #cmid{opacity:0;pointer-events:none}
+#cmid{position:absolute;left:0;right:0;top:calc(120px + env(safe-area-inset-top,0px));z-index:3;display:flex;flex-direction:column;align-items:center;transition:opacity .3s}
+#call.rvon #cmid, #call.playVideo #cmid {opacity:0;pointer-events:none}
 .rg2{width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;animation:pulse 2.2s ease-in-out infinite}
 .rg1{width:142px;height:142px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center}
 #cav{width:127px;height:127px;border-radius:50%;overflow:hidden;background:#5cb8e6}
@@ -38,20 +92,9 @@ html,body{height:100%;overflow:hidden;background:#3a8fe0;color:#fff;font-family:
 #cnm{font-size:26px;font-weight:500;margin-top:20px;letter-spacing:.3px;max-width:80%;text-align:center;word-break:break-word}
 #cst{font-size:16px;margin-top:10px;color:rgba(255,255,255,.85);min-height:22px}
 
-/* Bottom Buttons */
-#cbtns{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-evenly;align-items:center;z-index:6;padding:0 10px}
-.cb{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:#fff}
-.cb button{width:60px;height:60px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s,background .15s}
-.cb button:active{transform:scale(.92)}
-.cb button svg{width:28px;height:28px}
-.cb button.on{background:#fff;color:#7a45e0}
-.cb button.end{background:#f21f2f;color:#fff}
-
-#flipCont { display: none; }
-
-/* ===== Own camera FULL SCREEN while requesting / ringing / connecting (imo style) ===== */
+/* ===== নিজের ক্যামেরা ফুল স্ক্রিন (Ringing/Connecting অবস্থায়) ===== */
 #call.lfull{background:#000}
-#call.lfull #lv{top:0;right:0;left:0;bottom:0;width:100%;height:100%;border-radius:0;border:0;z-index:1}
+#call.lfull #lv{top:0;right:0;left:0;bottom:0;width:100%;height:100%;border-radius:0;border:0;z-index:1;transition:none;cursor:default}
 #call.lfull::before,#call.lfull::after{content:"";position:absolute;left:0;right:0;z-index:2;pointer-events:none}
 #call.lfull::before{top:0;height:220px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
 #call.lfull::after{bottom:0;height:220px;background:linear-gradient(0deg,rgba(0,0,0,.55),transparent)}
@@ -59,15 +102,37 @@ html,body{height:100%;overflow:hidden;background:#3a8fe0;color:#fff;font-family:
 #call.lfull #cmid{top:calc(40px + env(safe-area-inset-top,0px));text-shadow:0 1px 6px rgba(0,0,0,.6)}
 #call.lfull #cnm{margin-top:0;font-size:28px}
 #call.lfull #cst{margin-top:6px}
+
+/* কল কাটার পর যে SVG দেখাবে */
+#endCallSvg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85); z-index: 999;
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column;
+}
+#endCallSvg.show { display: flex; }
+#endCallSvg svg { width: 80px; height: 80px; color: #f21f2f; margin-bottom: 20px; animation: shake 0.5s; }
+@keyframes shake { 0% { transform: rotate(0deg); } 25% { transform: rotate(10deg); } 50% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } 100% { transform: rotate(0deg); } }
+
 </style>
 </head>
 <body>
 
 <div id="call">
+  <!-- ভিডিও কলের জন্য নতুন ব্যাকগ্রাউন্ড ভিডিও -->
+  <video id="introVideo" autoplay playsinline></video>
+
+  <!-- অন্যের ভিডিও (ফুল স্ক্রিন) -->
   <video id="rv" autoplay playsinline></video>
+  
+  <!-- নিজের ভিডিও (ছোট/বড়, Movable) -->
   <video id="lv" autoplay playsinline muted></video>
   
-  <div id="ctop"><span id="ctn"></span> · <span id="ctt">00:00</span></div>
+  <!-- নাম এবং টাইমার উপরে -->
+  <div id="ctop">
+    <span id="ctn"></span>
+    <span id="ctt">00:00</span>
+  </div>
   
   <div id="cmid">
     <div class="rg2"><div class="rg1"><div id="cav"></div></div></div>
@@ -75,27 +140,11 @@ html,body{height:100%;overflow:hidden;background:#3a8fe0;color:#fff;font-family:
     <div id="cst"></div>
   </div>
 
-  <div id="cbtns">
-    <div class="cb" id="spkCont">
-      <button id="bSpk" aria-label="Speaker"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9.5v5h3.6L11.5 19V5L6.6 9.5H3z"/><path d="M14.5 8.5a4.5 4.5 0 0 1 0 7M17 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-      <span>Speaker</span>
-    </div>
-    <div class="cb" id="flipCont">
-      <button id="bFlip" aria-label="Flip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M8 12h8"/><path d="M12 8v8"/></svg></button>
-      <span>Flip</span>
-    </div>
-    <div class="cb">
-      <button id="bVid" aria-label="Start Video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z" fill="currentColor" stroke="none"/><path d="M3 3l18 18" stroke-width="2.4"/></svg></button>
-      <span id="vidLbl">Start Video</span>
-    </div>
-    <div class="cb">
-      <button id="bMic" aria-label="Mute"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-      <span>Mute</span>
-    </div>
-    <div class="cb">
-      <button class="end" id="bEnd" aria-label="End Call"><svg viewBox="0 0 24 24" fill="currentColor" style="transform:rotate(135deg)"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></button>
-      <span>End Call</span>
-    </div>
+  <!-- কল কাটার সময় যে SVG দেখাবে -->
+  <div id="endCallSvg">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.1-.7-.28-.79-.73-1.68-1.36-2.66-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"></path></svg>
+    <span style="color: #fff; font-size: 18px;">Call Ended</span>
+    <span id="endInfo" style="color: rgba(255,255,255,.8); font-size: 15px; margin-top: 8px;"></span>
   </div>
 </div>
 
@@ -106,6 +155,13 @@ html,body{height:100%;overflow:hidden;background:#3a8fe0;color:#fff;font-family:
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script>
+// ==========================================
+// সেশন লক (একবার ঢুকলে আর ঢুকতে পারবে না)
+// ==========================================
+if (sessionStorage.getItem("call_session_ended")) {
+  location.replace("chat.html"); 
+}
+
 const firebaseConfig = {
   apiKey: "AIzaSyA8FQdGo-67I1RcuIt6qE0Qvi4zIONw1Cs",
   authDomain: "dating-3182f.firebaseapp.com",
@@ -124,8 +180,7 @@ const P = new URLSearchParams(location.search);
 const START = P.get("start") === "1", VIDEO = P.get("video") === "1", ANSWER = P.get("answer"), PARAM_UID = P.get("uid");
 const nameCache = {};
 let me = null, OTHER = PARAM_UID || null, chatId = "";
-const CHAT_PAGE = "chat.html"; // fallback: call.html er pashe-i same folder er chat.html
-// Je page theke call khulse (chat page) shekhane-i fire jabe; na pele fallback
+const CHAT_PAGE = "chat.html"; 
 function chatUrl() {
   try {
     if (document.referrer) {
@@ -137,8 +192,21 @@ function chatUrl() {
 }
 const RETURN = chatUrl();
 
-function leave() {
-  location.replace(RETURN); // call shesh hole always chat.html e jabe
+// ==========================================
+// আপনার দেওয়া ক্লাউডিনারি ভিডিও লিংক এখানে সেট করা হলো
+// ==========================================
+const INTRO_VIDEO_URL = "https://res.cloudinary.com/i7wdqt52/video/upload/v1796148883/qqonnoh45iajo8q0wira.mp4"; 
+
+let autoEndTimeout = null;
+let isEnding = false;
+
+let leaving = false;
+function leave() { 
+  leaving = true;
+  sessionStorage.setItem("call_session_ended", "true");
+  // call hoye thakle: chat.html-e ferar 5s por user ke ber kore dibe
+  if (sessionStorage.getItem("call_log")) sessionStorage.setItem("kick_after", String(Date.now() + 5000));
+  location.replace(RETURN); 
 }
 
 function toast(t) {
@@ -157,31 +225,133 @@ function initials(name) {
 }
 
 /* ======================= CALL STATE ======================= */
+let everVideo = false;
 let pc = null, localStream = null, vTrack = null, vSender = null, videoOn = false;
 let callRef = null, callUnsubs = [], presenceListener = null;
 let pendingCands = [], localCands = [], peerInfo = {}, callPeer = null;
 let callState = "idle", isCaller = false, docReady = false, remoteSet = false, ringTimeout = null, timerI = null, dotsI = null, secs = 0, spkOn = false;
 
-const VID_OFF_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z" fill="currentColor" stroke="none"/><path d="M3 3l18 18" stroke-width="2.4"/></svg>`;
-const VID_ON_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>`;
-
-// Own video full screen until call is connected (and peer video not showing)
 function updateLayout() {
   const c = $("call");
   const full = videoOn && callState !== "connected" && callState !== "idle" && !c.classList.contains("rvon");
   c.classList.toggle("lfull", full);
+  if (c.classList.contains("swap") && !(c.classList.contains("lvon") && (c.classList.contains("rvon") || c.classList.contains("playVideo")))) {
+    c.classList.remove("swap");
+    ["lv", "rv", "introVideo"].forEach(id => { const e = $(id); e.style.left = e.style.top = e.style.right = e.style.bottom = ""; });
+  }
+}
+function syncVideoBtn(on) {
+  const b = $("btnVideo"); if (!b) return;
+  b.style.background = on ? "rgba(110,110,115,.55)" : "#ffffff";
+  const svg = b.querySelector("svg");
+  if (svg) { svg.setAttribute("fill", on ? "#fff" : "#333"); svg.setAttribute("stroke", on ? "#fff" : "#333"); }
+  const lbl = b.parentElement.querySelector("span");
+  if (lbl) lbl.innerText = on ? "Stop Video" : "Start Video";
 }
 function setVidUI(on) {
   $("call").classList.toggle("lvon", on);
-  $("spkCont").style.display = on ? "none" : "flex";
-  $("flipCont").style.display = on ? "flex" : "none";
-  $("bVid").classList.toggle("on", on);
-  $("vidLbl").textContent = on ? "Stop Video" : "Start Video";
-  $("bVid").innerHTML = on ? VID_ON_SVG : VID_OFF_SVG;
+  syncVideoBtn(on);
   updateLayout();
 }
 
+/* ======================= RINGTONE (Web Audio, kono file lage na) ======================= */
+let actx = null, ringI = null, ringMode = null, ringGain = null;
+function AC() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (actx && actx.state === "suspended") actx.resume().catch(() => {});
+  return actx;
+}
+function tone(freq, t0, dur, vol, out) {
+  const c = actx; if (!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = "sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.03);
+  g.gain.setValueAtTime(vol, t0 + Math.max(0.04, dur - 0.06));
+  g.gain.linearRampToValueAtTime(0, t0 + dur);
+  o.connect(g); g.connect(out || c.destination);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+function bell(freq, t0, vol, out) {
+  const c = actx; if (!c) return;
+  [[1, 1], [2, 0.28], [3, 0.1]].forEach(p => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = "sine"; o.frequency.value = freq * p[0];
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol * p[1], t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.7);
+    o.connect(g); g.connect(out || c.destination);
+    o.start(t0); o.stop(t0 + 0.75);
+  });
+}
+function ringOnce(mode) {
+  const c = AC(); if (!c || !ringGain) return;
+  const t = c.currentTime + 0.05;
+  if (mode === "wait") {           // 5s waiting: Telegram-er moto norom "tu-tu" blip
+    tone(480, t, 0.11, 0.16, ringGain);
+    tone(640, t + 0.17, 0.11, 0.16, ringGain);
+  } else if (mode === "out") {     // 10s ringing: lomba "tuuuu ... tuuuu" ringback
+    tone(425, t, 1.0, 0.2, ringGain);
+    tone(850, t, 1.0, 0.03, ringGain);
+  } else {                         // incoming ringtone: choto sundor melody
+    [659.25, 783.99, 987.77, 1318.51, 987.77, 783.99].forEach((f, i) => bell(f, t + i * 0.17, 0.24, ringGain));
+  }
+}
+function startRing(mode) {
+  if (ringI && ringMode === mode) return;
+  stopRing();
+  const c = AC(); if (!c) return;
+  ringMode = mode;
+  ringGain = c.createGain(); ringGain.gain.value = 1; ringGain.connect(c.destination);
+  ringOnce(mode);
+  ringI = setInterval(() => ringOnce(mode), mode === "wait" ? 1200 : (mode === "out" ? 3000 : 2400));
+}
+function stopRing() {
+  clearInterval(ringI); ringI = null; ringMode = null;
+  if (ringGain && actx) { try { ringGain.gain.setTargetAtTime(0, actx.currentTime, 0.02); } catch (_) {} }
+  ringGain = null;
+}
+function endTone() {              // call kete gele 3 ta choto "tut"
+  stopWaitSound(); stopRing();
+  const c = AC(); if (!c) return;
+  const t = c.currentTime + 0.02;
+  for (let i = 0; i < 3; i++) tone(425, t + i * 0.3, 0.17, 0.2);
+}
+function connectBlip() {
+  const c = AC(); if (!c) return;
+  const t = c.currentTime + 0.02;
+  tone(880, t, 0.1, 0.15); tone(1174.66, t + 0.11, 0.14, 0.15);
+}
+document.addEventListener("pointerdown", () => { if (ringI) AC(); });
+
+/* ---- Ringing er ringtone (mp3). Requesting er somoy kono ringtone nai ---- */
+// Ringtone file er naam (ba direct .mp3 link). Notun ringtone dite shudhu eta bodlao ba file ta replace koro.
+const RINGTONE_URL = "ringtone-5s.mp3";
+const waitSnd = new Audio(RINGTONE_URL);
+waitSnd.preload = "auto";
+waitSnd.loop = true;   // Ringing cholar somoy ringtone bar bar bajbe
+let waitOn = false, waitFailed = false, waitPending = false;
+let holdFirst5 = false, pendingRing = false, holdT = null;   // prothom 5s e shudhu mp3, Ringing sound pore
+waitSnd.addEventListener("error", () => { waitFailed = true; if (waitOn) startRing(isCaller ? "out" : "in"); });   // file na thakle ager synth sound
+function startWaitSound() {
+  if (waitOn) return;
+  waitOn = true;
+  if (waitFailed) { startRing(isCaller ? "out" : "in"); return; }
+  try { waitSnd.currentTime = 0; } catch (_) {}
+  const p = waitSnd.play();
+  if (p && p.catch) p.catch(() => { waitPending = true; });   // browser atkale prothom touch e bajbe
+}
+function stopWaitSound() {
+  waitOn = false; waitPending = false;
+  try { waitSnd.pause(); waitSnd.currentTime = 0; } catch (_) {}
+}
+document.addEventListener("pointerdown", () => { if (waitPending && waitOn) { waitPending = false; waitSnd.play().catch(() => {}); } });
+
+
 function setStatus(base, dots) {
+  if (isCaller && base === "Ringing" && holdFirst5) { pendingRing = true; base = "Requesting"; }   // prothom 5s e Ringing er jaygay mp3 chalbe
+  if (base === "Ringing") startWaitSound();      // shudhu Ringing er somoy ringtone (mp3) bajbe
+  else { stopWaitSound(); stopRing(); }          // Requesting / Connecting / onno somoy kono sound nai
   clearInterval(dotsI); dotsI = null;
   const el = $("cst");
   if (!dots) { el.textContent = base; return; }
@@ -192,26 +362,30 @@ function setStatus(base, dots) {
 
 function openCallUI(status, dots) {
   $("call").classList.add("open");
-  $("call").classList.remove("rvon", "lvon", "lfull");
+  $("call").classList.remove("rvon", "lvon", "lfull", "playVideo", "swap");
+  $("endCallSvg").classList.remove("show");
   $("cnm").textContent = peerInfo.name || "User";
   $("ctn").textContent = peerInfo.name || "User";
   $("cav").innerHTML = peerInfo.photo ? `<img src="${esc(peerInfo.photo)}" alt="">` : `<div class="ini">${esc(initials(peerInfo.name))}</div>`;
   setStatus(status, dots);
   
-  ["bSpk", "bMic", "bVid"].forEach(id => $(id).classList.remove("on"));
-  $("vidLbl").textContent = "Start Video";
-  $("bVid").innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z" fill="currentColor" stroke="none"/><path d="M3 3l18 18" stroke-width="2.4"/></svg>`;
-  $("spkCont").style.display = "flex";
-  $("flipCont").style.display = "none";
-  
   spkOn = false; videoOn = false; $("rv").volume = 1.0;
+  syncVideoBtn(false);
   $("lv").srcObject = null;
+  
+  const iv = $("introVideo");
+  iv.pause();
+  iv.currentTime = 0;
+  iv.src = ""; 
 }
 
 function closeCallUI() {
-  $("call").classList.remove("open", "rvon", "lvon", "lfull");
+  $("call").classList.remove("open", "rvon", "lvon", "lfull", "playVideo", "swap");
   $("rv").srcObject = null; $("lv").srcObject = null;
   clearInterval(dotsI); dotsI = null;
+  const iv = $("introVideo");
+  iv.pause();
+  iv.src = "";
 }
 
 async function getMedia(audioOnly = true) { 
@@ -224,7 +398,7 @@ function newPC() {
   
   const tr = pc.addTransceiver("video", { direction: "sendrecv" });
   vSender = tr.sender;
-  if (vTrack) vSender.replaceTrack(vTrack).catch(() => {}); // ?video=1 hole shuru theke video pathabe
+  if (vTrack) vSender.replaceTrack(vTrack).catch(() => {});
 
   const rs = new MediaStream();
   $("rv").srcObject = rs;
@@ -261,15 +435,51 @@ function flushRemoteCands() { remoteSet = true; pendingCands.splice(0).forEach(c
 function onConnected() {
   if (callState === "connected") return;
   callState = "connected";
-  updateLayout();
+  stopRing(); connectBlip();
+  if (!videoOn) startVideoFromFooter();   // call receive hole nijer camera auto chalu: choto, End Call er upore
+  updateLayout(); 
+  
+  // ভিডিও চালু হবে
+  const iv = $("introVideo");
+  iv.src = INTRO_VIDEO_URL;
+  iv.loop = true; 
+  iv.muted = true; 
+  iv.play().catch(e => {
+      console.log("Video autoplay failed:", e);
+      document.body.addEventListener('click', function playOnce() {
+          iv.play().catch(()=>{});
+          document.body.removeEventListener('click', playOnce);
+      }, { once: true });
+  });
+  
+  $("call").classList.add("playVideo");
+  
   clearTimeout(ringTimeout);
   secs = 0;
-  setStatus("00:00", false);
+  setStatus("", false); 
+  
   timerI = setInterval(() => {
     secs++;
     const t = mmss(secs);
-    if (!dotsI) $("cst").textContent = t;
     $("ctt").textContent = t;
+    
+    // ১ মিনিট ২ সেকেন্ড (৬২ সেকেন্ড) হলে কল কেটে যাবে
+    if (secs >= 62 && !isEnding) {
+        isEnding = true;
+        clearInterval(timerI);
+        clearTimeout(autoEndTimeout);
+        
+        // ১.২ সেকেন্ড পর chat.html-এ চলে যাবে
+        autoEndTimeout = setTimeout(() => {
+            endCall(true, ""); 
+            $("endCallSvg").classList.add("show"); // কল কাটার SVG দেখাবে
+            
+            setTimeout(() => {
+                sessionStorage.setItem("call_session_ended", "true");
+                leave();
+            }, 2200);
+        }, 1200);
+    }
   }, 1000);
 }
 
@@ -280,7 +490,6 @@ function watchCallDoc() {
     const d = s.data();
     if (isCaller && d.answer && !remoteSet && pc) {
       pc.setRemoteDescription(d.answer).then(flushRemoteCands).catch(e => console.warn("answer:", e));
-      if (callState === "calling") setStatus("Connecting", true);
     }
     
     const pv = !!d["v_" + callPeer];
@@ -300,11 +509,13 @@ async function startCall() {
   if (callState !== "idle") return;
   if (!navigator.mediaDevices || !window.RTCPeerConnection) { toast("Call requires HTTPS"); setTimeout(leave, 1500); return; }
 
-  // Direct visit e test mode
   if (!OTHER) {
     me = me || { uid: "test_user" };
     OTHER = "test_peer";
-    peerInfo = { name: "QP", photo: "" };
+    peerInfo = { 
+      name: "Arohi Keya", 
+      photo: "https://i.ibb.co.com/R4zTJ4vb/IMG-1f446fc5-66f2-4760-a8cf-e7e9b7db3743.jpg" 
+    };
   } else {
     callPeer = OTHER; 
     peerInfo = await getUser(OTHER);
@@ -312,51 +523,35 @@ async function startCall() {
   }
 
   if (PARAM_UID && !me) { toast("Please login first"); setTimeout(leave, 1500); return; }
-  try { localStream = await getMedia(!VIDEO); } catch (e) { toast("Please allow Microphone/Camera"); setTimeout(leave, 1500); return; }
   
-  if (VIDEO) {
-    vTrack = localStream.getVideoTracks()[0];
-    videoOn = true;
-  }
-
+  try { localStream = await getMedia(true); } catch (e) { toast("Please allow Microphone"); setTimeout(leave, 1500); return; }
+  
   isCaller = true; callState = "calling"; remoteSet = false; docReady = false; localCands = []; pendingCands = [];
+  holdFirst5 = true; pendingRing = false; clearTimeout(holdT);
+  holdT = setTimeout(() => {
+    holdFirst5 = false;
+    if (pendingRing && callState === "calling") setStatus("Ringing", true);
+    pendingRing = false;
+  }, 5000);
   openCallUI("Requesting", true);
-  if (VIDEO && vTrack) {
-    $("lv").srcObject = new MediaStream([vTrack]);
-    $("lv").play().catch(() => {});
-    videoOn = true;
-    setVidUI(true);
-  }
+  if (VIDEO) await startVideoFromFooter();   // camera ekhane chalu hobe, tai ar muche jabe na
 
-  // DB e call doc create kora (only if real user)
   if (PARAM_UID) {
     callRef = fdb.collection("calls").doc();
     newPC();
     
-    // ----------------------------------------------------
-    // Requesting vs Ringing Logic
-    // ----------------------------------------------------
     if (presenceListener) db.ref("chatPresence").off("value", presenceListener);
     presenceListener = db.ref("chatPresence").on("value", snap => {
       if (callState !== "calling") return;
       let isOnline = false;
       snap.forEach(child => {
-        if (child.key === me.uid) return; // skip self
+        if (child.key === me.uid) return;
         const val = child.val();
-        // Jodi 4 minute er moddhe active thake
-        if (val && (Date.now() - val.t < 240000) && !val.busy) {
-          isOnline = true;
-        }
+        if (val && (Date.now() - val.t < 240000) && !val.busy) isOnline = true;
       });
-
-      if (isOnline) {
-        setStatus("Ringing", true); // User ache, tai Ringing hobe
-      } else {
-        setStatus("Requesting", true); // User nei, tai shudhu Requesting thakbe
-      }
+      if (isOnline) setStatus("Ringing", true); else setStatus("Requesting", true);
     });
 
-    // Send Offer
     try {
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
@@ -370,7 +565,6 @@ async function startCall() {
       flushLocalCands();
       watchCallDoc(); listenCands();
       
-      // Call timeout (45 seconds)
       ringTimeout = setTimeout(() => {
         if (callState === "calling") { 
           callRef.update({ status: "missed" }).catch(() => {}); 
@@ -381,25 +575,19 @@ async function startCall() {
       endCall(false, "Call failed: " + (e.code || e.message));
     }
   } else {
-    // Test mode (Direct visit) - just show UI
     setStatus("Requesting", true);
-    // Test mode e Ringing logic dekhate chaile
-    if (presenceListener) db.ref("chatPresence").off("value", presenceListener);
-    presenceListener = db.ref("chatPresence").on("value", snap => {
-      if (callState !== "calling") return;
-      let isOnline = false;
-      snap.forEach(child => {
-        if (child.key === (me ? me.uid : "test")) return;
-        const val = child.val();
-        if (val && (Date.now() - val.t < 240000) && !val.busy) isOnline = true;
-      });
-      if (isOnline) setStatus("Ringing", true);
-      else setStatus("Requesting", true);
-    });
+    setTimeout(() => {
+        if (callState !== "calling") return;
+        setStatus("Ringing", true);
+        setTimeout(() => {
+            if (callState !== "calling") return;
+            onConnected();
+            toast("Call Connected");
+        }, 10000);
+    }, 5000);
   }
 }
 
-// ----------------------------------------------------
 async function acceptCall(callId) {
   if (callState !== "idle") return;
   if (!navigator.mediaDevices || !window.RTCPeerConnection) return toast("Call requires HTTPS");
@@ -415,28 +603,49 @@ async function acceptCall(callId) {
   callPeer = d.callerId; peerInfo = await getUser(d.callerId);
   if(!peerInfo.name) peerInfo.name = "User";
   
-  try { localStream = await getMedia(); } catch (e) { callRef.update({ status: "declined" }).catch(() => {}); return toast("Please allow Microphone"); }
+  try { localStream = await getMedia(true); } catch (e) { callRef.update({ status: "declined" }).catch(() => {}); return toast("Please allow Microphone"); }
   
-  isCaller = false; callState = "connecting"; remoteSet = false; docReady = true; localCands = []; pendingCands = [];
-  openCallUI("Connecting", true);
-  newPC();
+  isCaller = false; callState = "ringing"; remoteSet = false; docReady = true; localCands = []; pendingCands = [];
+  openCallUI("Ringing", true);
+  if (d["v_" + d.callerId]) startVideoFromFooter();   // video call hole receive korar por nijer camera chalu hobe (choto, niche dan pashe)
   
-  try {
-    await pc.setRemoteDescription(d.offer);
-    flushRemoteCands();
-    
-    const ans = await pc.createAnswer();
-    await pc.setLocalDescription(ans);
-    await callRef.update({ answer: { type: ans.type, sdp: ans.sdp }, status: "accepted" });
-    
-    watchCallDoc(); listenCands();
-    ringTimeout = setTimeout(() => { if (callState === "connecting") endCall(true, "Connection failed"); }, 30000);
-  } catch (e) {
-    endCall(true, "Could not connect");
-  }
+  watchCallDoc(); 
+  
+  setTimeout(async () => {
+      if (callState !== "ringing") return;
+      
+      callState = "connecting";
+      openCallUI("Connecting", true);
+      newPC();
+      
+      try {
+        await pc.setRemoteDescription(d.offer);
+        flushRemoteCands();
+        
+        const ans = await pc.createAnswer();
+        await pc.setLocalDescription(ans);
+        await callRef.update({ answer: { type: ans.type, sdp: ans.sdp }, status: "accepted" });
+        
+        listenCands();
+        ringTimeout = setTimeout(() => { if (callState === "connecting") endCall(true, "Connection failed"); }, 30000);
+      } catch (e) {
+        endCall(true, "Could not connect");
+      }
+  }, 10000);
 }
 
 function endCall(local, msg) {
+  const _wasActive = callState !== "idle";
+  // chat.html-e dekhanor jonno call log save
+  try {
+    if (callState === "connected") {
+      $("endInfo").textContent = ((everVideo || VIDEO) ? "Video call" : "Voice call") + " \u00b7 " + mmss(secs) + " (" + secs + " sec)";
+      sessionStorage.setItem("call_log", JSON.stringify({ secs: secs, video: !!(everVideo || VIDEO), t: Date.now(), status: "ended" }));
+    } else if (callState !== "idle") {
+      $("endInfo").textContent = "Cancelled call \u00b7 Not answered";
+      sessionStorage.setItem("call_log", JSON.stringify({ secs: 0, video: !!(everVideo || VIDEO), t: Date.now(), status: "cancelled" }));
+    }
+  } catch (_) {}
   if (callState === "idle" && local === false) return; 
   callState = "idle";
   clearTimeout(ringTimeout); clearInterval(timerI);
@@ -450,6 +659,7 @@ function endCall(local, msg) {
   if (vTrack) vTrack.stop();
   localStream = null; vTrack = null; videoOn = false;
   
+  if (_wasActive) endTone();
   closeCallUI();
   
   if (callRef && local) { 
@@ -457,91 +667,200 @@ function endCall(local, msg) {
   }
   
   if (msg) toast(msg);
-  setTimeout(leave, msg ? 1000 : 200);
 }
 
-/* ======================= BUTTON EVENTS ======================= */
-$("bEnd").onclick = () => {
-  try { endCall(true); } catch (e) { console.warn(e); }
-  leave(); // End Call click korlei sathe sathe chat page e jabe
-};
-
-$("bMic").onclick = () => {
-  if (!localStream) return toast("Connecting...");
-  const t = localStream.getAudioTracks()[0];
-  if (!t) return toast("No Mic found");
-  
-  t.enabled = !t.enabled; 
-  $("bMic").classList.toggle("on", !t.enabled);
-  toast(t.enabled ? "Microphone On" : "Microphone Muted");
-};
-
-$("bSpk").onclick = () => {
-  spkOn = !spkOn; 
-  $("rv").volume = spkOn ? 1.0 : 0.5; 
-  $("bSpk").classList.toggle("on", spkOn);
-  toast(spkOn ? "Speaker On" : "Speaker Off");
-};
-
-$("bVid").onclick = async () => {
-  if (callState === "idle") return toast("Connecting...");
-  
-  if (!videoOn) {
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
-      vTrack = s.getVideoTracks()[0];
-      
-      if (!vSender && pc) {
-        const tr = pc.addTransceiver("video", { direction: "sendrecv" });
-        vSender = tr.sender;
-      }
-      if (vSender) await vSender.replaceTrack(vTrack);
-      
-      $("lv").srcObject = new MediaStream([vTrack]);
-      $("lv").play().catch(e => console.log("Video play error:", e));
-      
-      videoOn = true;
-      setVidUI(true);
-
-    } catch (e) { 
-      toast("Camera Permission denied"); 
-    }
-  } else {
-    try { if (vSender) await vSender.replaceTrack(null); } catch (_) {}
-    if (vTrack) vTrack.stop(); 
-    vTrack = null; videoOn = false;
-    
-    $("lv").srcObject = null;
-    setVidUI(false);
-  }
-  if (callRef) callRef.update({ ["v_" + me.uid]: videoOn }).catch(() => {});
-};
-
-$("bFlip").onclick = async () => {
-  if (!videoOn || !vSender || !vTrack) return;
+/* ======================= FOOTER BUTTON LOGIC ======================= */
+async function startVideoFromFooter() {
   try {
-    const currentFacing = vTrack.getSettings().facingMode || "user";
-    const newFacing = currentFacing === "user" ? "environment" : "user";
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: newFacing } });
-    const newTrack = s.getVideoTracks()[0];
-    
-    await vSender.replaceTrack(newTrack);
-    vTrack.stop();
-    vTrack = newTrack;
-    
-    $("lv").srcObject = new MediaStream([vTrack]);
-    $("lv").play().catch(() => {});
-    $("lv").style.transform = newFacing === "user" ? "scaleX(-1)" : "none";
-  } catch (e) {
-    toast("Could not flip camera");
-  }
-};
+    facing = "user"; $("lv").style.transform = "scaleX(-1)";
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+    vTrack = s.getVideoTracks()[0];
 
-window.addEventListener("pagehide", () => {
-  if (callState !== "idle") { try { endCall(true); } catch (_) {} }
+    if (!vSender && pc) {
+      const tr = pc.addTransceiver("video", { direction: "sendrecv" });
+      vSender = tr.sender;
+    }
+    if (vSender) await vSender.replaceTrack(vTrack);
+
+    $("lv").srcObject = new MediaStream([vTrack]);
+    $("lv").play().catch(e => console.log("Video play error:", e));
+
+    videoOn = true; everVideo = true;
+    setVidUI(true);
+    
+    if (callRef) callRef.update({ ["v_" + me.uid]: videoOn }).catch(() => {});
+  } catch (e) {
+    toast("Camera Permission denied");
+  }
+}
+
+let facing = "user";
+async function flipCamera() {
+  if (!videoOn || !vTrack) return toast("Start video first");
+  const prev = facing;
+  facing = facing === "user" ? "environment" : "user";
+  vTrack.stop(); // কিছু ফোনে আগে পুরনো ক্যামেরা বন্ধ করতে হয়
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing } } });
+    vTrack = st.getVideoTracks()[0];
+    if (vSender) await vSender.replaceTrack(vTrack);
+    $("lv").srcObject = new MediaStream([vTrack]);
+    $("lv").style.transform = facing === "user" ? "scaleX(-1)" : "none";
+    $("lv").play().catch(() => {});
+  } catch (e) {
+    facing = prev;
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing } } });
+      vTrack = st.getVideoTracks()[0];
+      if (vSender) await vSender.replaceTrack(vTrack);
+      $("lv").srcObject = new MediaStream([vTrack]);
+    } catch (_) {}
+    toast("Cannot flip camera");
+  }
+}
+
+function bindFooterButtons() {
+  const bFlip = $("btnFlip");
+  if (bFlip) bFlip.onclick = flipCamera;
+  const bSpk = $("btnSpeaker");
+  const bVid = $("btnVideo");
+  const bMic = $("btnMute");
+  const bEnd = $("btnEnd");
+
+  if (bSpk) bSpk.onclick = () => {
+    spkOn = !spkOn;
+    $("rv").volume = spkOn ? 1.0 : 0.5;
+    bSpk.style.background = spkOn ? "#ffffff" : "rgba(110,110,115,.55)";
+    const svg = bSpk.querySelector("svg");
+    if (svg) svg.setAttribute("stroke", spkOn ? "#333" : "#fff");
+    toast(spkOn ? "Speaker On" : "Speaker Off");
+  };
+
+  if (bVid) bVid.onclick = async () => {
+    if (callState === "idle") return toast("Connecting...");
+
+    if (!videoOn) {
+      await startVideoFromFooter();
+      
+      bVid.style.background = "rgba(110,110,115,.55)";
+      const svg = bVid.querySelector("svg");
+      if (svg) {
+        svg.setAttribute("fill", "#fff");
+        svg.setAttribute("stroke", "#fff");
+        const line = svg.querySelector("line");
+        if (line) line.setAttribute("stroke", "#fff");
+      }
+      const lbl = bVid.parentElement.querySelector("span");
+      if (lbl) lbl.innerText = "Stop Video";
+    } else {
+      try { if (vSender) await vSender.replaceTrack(null); } catch (_) {}
+      if (vTrack) vTrack.stop();
+      vTrack = null; videoOn = false;
+
+      $("lv").srcObject = null;
+      setVidUI(false);
+
+      bVid.style.background = "#ffffff";
+      const svg = bVid.querySelector("svg");
+      if (svg) {
+        svg.setAttribute("fill", "#333");
+        svg.setAttribute("stroke", "#333");
+        const line = svg.querySelector("line");
+        if (line) line.setAttribute("stroke", "#333");
+      }
+      const lbl = bVid.parentElement.querySelector("span");
+      if (lbl) lbl.innerText = "Start Video";
+      
+      if (callRef) callRef.update({ ["v_" + me.uid]: videoOn }).catch(() => {});
+    }
+  };
+
+  if (bMic) bMic.onclick = () => {
+    if (!localStream) return toast("Connecting...");
+    const t = localStream.getAudioTracks()[0];
+    if (!t) return toast("No Mic found");
+
+    t.enabled = !t.enabled;
+    bMic.style.background = t.enabled ? "rgba(110,110,115,.55)" : "#ffffff";
+    const svg = bMic.querySelector("svg");
+    if (svg) svg.setAttribute("stroke", t.enabled ? "#fff" : "#333");
+    toast(t.enabled ? "Microphone On" : "Microphone Muted");
+  };
+
+  if (bEnd) bEnd.onclick = () => {
+    try { endCall(true); } catch (e) { console.warn(e); }
+    $("endCallSvg").classList.add("show");
+    sessionStorage.setItem("call_session_ended", "true");
+    setTimeout(leave, 2200);
+  };
+}
+
+// ======================= DRAG + TAP TO SWAP =======================
+// Choto camera (nijer ba onner) finger diye jekhane khushi sorano jay.
+// Choto camera te ekbar tap korle boro hoye jabe, ar boro ta choto hoye upore dan pashe cole jabe.
+const callEl = $("call"), lvEl = $("lv"), rvEl = $("rv"), ivEl = $("introVideo");
+let drag = null;
+
+function remoteEl() { return callEl.classList.contains("rvon") ? rvEl : ivEl; }   // asol remote video na thakle intro video
+function smallEl() { return callEl.classList.contains("swap") ? remoteEl() : lvEl; }
+function canSwap() {
+  return callEl.classList.contains("lvon") && (callEl.classList.contains("rvon") || callEl.classList.contains("playVideo")) && !callEl.classList.contains("lfull");
+}
+function setSwap(on) {
+  callEl.classList.toggle("swap", on);
+  [lvEl, rvEl, ivEl].forEach(el => { el.style.left = el.style.top = el.style.right = el.style.bottom = ""; });   // abar End Call er upore
+}
+function dragDown(e) {
+  const el = e.currentTarget;
+  if (el !== smallEl() || callEl.classList.contains("lfull")) return;
+  const r = el.getBoundingClientRect();
+  drag = { el, id: e.pointerId, sx: e.clientX, sy: e.clientY, l: r.left, t: r.top, moved: false };
+  try { el.setPointerCapture(e.pointerId); } catch (_) {}
+}
+function dragMove(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if (!drag.moved) {
+    if (Math.hypot(dx, dy) < 8) return;          // 8px er kom = tap
+    drag.moved = true;
+    drag.el.style.transition = "none";
+    drag.el.style.right = "auto"; drag.el.style.bottom = "auto";
+  }
+  if (e.cancelable) e.preventDefault();
+  const w = window.innerWidth, h = window.innerHeight, ew = drag.el.offsetWidth, eh = drag.el.offsetHeight;
+  const nl = Math.max(10, Math.min(w - ew - 10, drag.l + dx));
+  const nt = Math.max(10, Math.min(h - eh - 10, drag.t + dy));
+  drag.el.style.left = nl + "px";
+  drag.el.style.top = nt + "px";
+}
+function dragUp(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  d.el.style.transition = "";
+  if (!d.moved && canSwap()) setSwap(!callEl.classList.contains("swap"));   // tap = swap
+}
+function dragCancel() { if (drag) { drag.el.style.transition = ""; drag = null; } }
+[lvEl, rvEl, ivEl].forEach(el => {
+  el.addEventListener("pointerdown", dragDown);
+  el.addEventListener("pointermove", dragMove, { passive: false });
+  el.addEventListener("pointerup", dragUp);
+  el.addEventListener("pointercancel", dragCancel);
 });
 
-/* ---------- BOOT (Direct Visit / Nil screen fix) ---------- */
+window.addEventListener("pagehide", () => {
+  if (callState !== "idle") { 
+    try { 
+        endCall(true); 
+        sessionStorage.setItem("call_session_ended", "true");
+    } catch (_) {} 
+  }
+  // nijer iccha-y (back/close) call page theke berole: chat.html theke sathe sathe ber
+  try {
+    if (!leaving && sessionStorage.getItem("call_log")) sessionStorage.setItem("kick_now", "1");
+  } catch (_) {}
+});
+
+/* ---------- BOOT ---------- */
 let booted = false;
 auth.onAuthStateChanged(async user => {
   if (booted) return; 
@@ -555,16 +874,21 @@ auth.onAuthStateChanged(async user => {
   } else if (START) {
     await startCall();
   } else {
-    // Direct visit (Nil screen thekanor jonno UI force open)
     $("call").classList.add("open");
-    peerInfo = { name: "QP", photo: "" };
-    
-    // Auto call start kora hobe test mode e jate sob button kaj kore
-    setTimeout(() => {
-        startCall(); 
-    }, 500);
+    peerInfo = { 
+      name: "Arohi Keya", 
+      photo: "https://i.ibb.co.com/R4zTJ4vb/IMG-1f446fc5-66f2-4760-a8cf-e7e9b7db3743.jpg" 
+    };
+    setTimeout(() => { startCall(); }, 500);
   }
 });
+
+window.addEventListener('load', () => {
+  bindFooterButtons();
+});
 </script>
+
+<!-- site-footer.js -->
+<script src="site-footer.js"></script>
 </body>
 </html>

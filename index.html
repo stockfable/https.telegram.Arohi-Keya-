@@ -2,809 +2,87 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-<title>Chat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f1">
+<title>Arohi Keya</title>
 <style>
-:root{
-  --pill:rgba(30,41,56,.9);
-  --blue:#2f8cf4;
-  --out:#2b5278;
-  --in:#182533;
-  --text:#f5f7fa;
-  --muted:#8b9fb4;
-  --link:#5aaaf5;
-}
+:root{--blue:#1c8adb;--text:#000;--sub:#8a8d90}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#0a131e;color:var(--text);font-family:Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
-
-#app{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;
+html,body{min-height:100%}
+body{font-family:Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--text);
   background:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240' fill='none' stroke='%23ffffff' stroke-opacity='.075' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='36' cy='40' r='14'/><path d='M120 26l6 12 13 2-9.5 9 2.5 13-12-6.5L108 62l2.5-13-9.5-9 13-2z'/><path d='M196 44c-8-12-26-2-16 12l16 16 16-16c10-14-8-24-16-12z'/><path d='M30 120c-10 0-14 14-4 18h34c12-2 12-18 0-18-2-12-22-12-30 0z'/><path d='M110 118l30 30M140 118l-30 30'/><rect x='176' y='112' width='34' height='26' rx='6'/><path d='M186 112l4-8h10l4 8'/><circle cx='193' cy='125' r='6'/><path d='M40 196c0-14 20-14 20 0s-20 14-20 0z'/><path d='M104 190q10-16 20 0t20 0'/><path d='M190 186l12 24M178 210h30'/></svg>"),
-    linear-gradient(180deg,#10202f 0%,#0b1722 50%,#0b1826 100%);
-}
+    radial-gradient(circle at 12% 18%,rgba(255,255,255,.10) 0 14px,transparent 15px),
+    radial-gradient(circle at 78% 42%,rgba(255,255,255,.10) 0 20px,transparent 21px),
+    radial-gradient(circle at 30% 78%,rgba(255,255,255,.10) 0 16px,transparent 17px),
+    radial-gradient(circle at 88% 88%,rgba(255,255,255,.10) 0 22px,transparent 23px),
+    linear-gradient(170deg,#6fae8a 0%,#9dc686 45%,#d4dc86 100%);
+  background-attachment:fixed}
 
-/* ---------- Header: 3 pills ---------- */
-.hd{display:flex;align-items:center;gap:7px;padding:calc(8px + env(safe-area-inset-top,0px)) 6px 6px;flex:none;z-index:5}
-.pill{background:var(--pill);border-radius:30px;display:flex;align-items:center;height:44px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.back{width:44px;justify-content:center;border:0;color:var(--text);cursor:pointer;flex:none}
-.back svg{width:22px;height:22px}
-.who{flex:1;min-width:0;padding:0 12px 0 3px;gap:9px;cursor:pointer}
-.who .av{width:38px;height:38px;flex:none}
-.who .tx{min-width:0}
-.who .nm{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
-.who .st{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
-.who .st.on{color:#6fc3ff}
-.acts{padding:0 2px;flex:none}
-.acts button{width:40px;height:40px;border:0;background:none;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%}
-.acts button:active,.back:active{background:rgba(255,255,255,.08)}
-.acts svg{width:20px;height:20px}
-
-/* initials avatar (Telegram er moto) */
-.ini{width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:500;background:linear-gradient(180deg,#5ccbe8 0%,#3a8fda 100%);user-select:none}
-.av .ini{font-size:15px}
-.av img.plain{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#223}
-
-/* ---------- Add Contact / Block bar ---------- */
-.abar{margin:2px 7px 0;height:42px;background:var(--pill);border-radius:21px;display:none;align-items:center;flex:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.abar.show{display:flex}
-.abar button{flex:1;height:100%;background:none;border:0;font-size:16.5px;font-weight:500;cursor:pointer;font-family:inherit}
-.abar .add{color:var(--link)}
-.abar .blk{color:#e8605f}
-.abar .x{flex:none;width:46px;color:#aab6c4;font-size:20px}
-
-#menuFrame{position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent;z-index:30;display:none}
-#menuFrame.open{display:block}
-
-.mut{width:16px;height:16px;flex:none;color:var(--muted);display:none;margin-left:-3px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pic{display:block;width:min(260px,64vw);max-width:100%;border-radius:10px;margin:1px 0 4px;cursor:pointer;background:#10202f}
-#imgv{position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center}
-#imgv.open{display:flex}
-#imgv img{max-width:100%;max-height:100%;object-fit:contain}
-mark{background:#e5b700;color:#000;border-radius:3px;padding:0 1px}
-mark.cur{background:#ff8a00}
-
-/* custom wallpaper layer */
-#wp{position:absolute;inset:0;z-index:-1;display:none}
-
-/* search bar (replaces header) */
-#sbar{display:none}
-#app.searching .hd:not(#sbar){display:none}
-#app.searching #sbar{display:flex}
-#app.searching .abar{display:none}
-.sin{flex:1;min-width:0;padding:0 14px;gap:8px}
-.sin input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font-size:16.5px;font-family:inherit;caret-color:#4aa3ff}
-.sin input::placeholder{color:#7b8da0}
-#sCnt{font-size:12.5px;color:var(--muted);white-space:nowrap}
-
-/* bottom sheet + dialog */
-#sheet,#dlg{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:none}
-#sheet.open{display:flex;align-items:flex-end}
-#dlg.open{display:flex;align-items:center;justify-content:center;padding:24px}
-#sheet .card{width:100%;background:#1b2735;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
-#sheet h3,#dlg h3{font-size:18px;font-weight:600;margin-bottom:12px}
-.swg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
-.sw{aspect-ratio:1;border-radius:50%;border:2px solid transparent;cursor:pointer;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;background:#10202f}
-.sw.sel{border-color:#4aa3ff}
-.sbtn{display:block;width:100%;height:46px;border-radius:12px;border:0;background:rgba(255,255,255,.07);color:var(--text);font-size:15.5px;margin-top:8px;cursor:pointer;font-family:inherit}
-.sbtn.link{background:none;color:var(--link)}
-#dlg .box2{width:100%;max-width:340px;background:#1b2735;border-radius:18px;padding:20px 20px 12px}
-#dlg p{font-size:15.5px;line-height:1.4;color:#cfd9e4}
-#dChkW{display:none;align-items:center;gap:10px;margin-top:14px;font-size:15px;cursor:pointer}
-#dChkW input{width:18px;height:18px;accent-color:#2f8cf4}
-#dlg .bt{display:flex;justify-content:flex-end;gap:6px;margin-top:14px}
-#dlg .bt button{background:none;border:0;color:var(--link);font-size:15.5px;font-weight:600;padding:10px 14px;border-radius:10px;cursor:pointer;font-family:inherit}
-#dlg .bt button.danger{color:#ee6a68}
-
-/* ---------- Messages ---------- */
-#msgs{flex:1;overflow-y:auto;padding:6px 8px 8px;display:flex;flex-direction:column;gap:3px;overscroll-behavior:contain}
-#msgs::-webkit-scrollbar{display:none}
-.day{align-self:center;margin:10px 0 6px;padding:3px 11px;border-radius:14px;background:rgba(15,25,38,.7);font-size:12.5px;color:#dbe6f2;font-weight:500}
-.m{max-width:80%;padding:6px 9px 5px;border-radius:15px;font-size:15.5px;line-height:1.35;word-break:break-word;white-space:pre-wrap}
-.m.me{align-self:flex-end;background:var(--out);border-bottom-right-radius:5px}
-.m.th{align-self:flex-start;background:var(--in);border-bottom-left-radius:5px}
-.m .tm{display:inline-flex;align-items:center;gap:3px;float:right;margin:6px 0 -3px 11px;font-size:11px;color:rgba(255,255,255,.55);white-space:nowrap}
-.m .tm svg{width:14px;height:14px;stroke:#7ec4ff}
-
-/* info card (screenshot er moto) */
-#empty{margin:auto;width:206px;background:rgba(70,86,106,.36);border-radius:18px;padding:13px 10px 12px;text-align:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center}
-#empty .i1{font-size:17px;font-weight:600;line-height:1.25;word-break:break-word}
-#empty .i2{font-size:17px;color:rgba(255,255,255,.88);margin-top:3px;line-height:1.3}
-#empty .rw{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%;margin-top:7px;font-size:14.5px;align-items:baseline}
-#empty .rw .k{text-align:right;color:#c3d0dd}
-#empty .rw .v{text-align:left;font-weight:700;color:#fff}
-#empty .i3{margin-top:11px;font-size:14.5px;color:#d4dde8;display:flex;align-items:center;gap:7px}
-#empty .i3 svg{width:15px;height:15px;flex:none}
-#empty p{font-size:15px;line-height:1.35;margin-top:8px}
-
-/* ---------- Composer: ekta lomba pill ---------- */
-.cp{flex:none;padding:4px 7px calc(7px + env(safe-area-inset-bottom,0px))}
-.box{background:var(--pill);border-radius:30px;height:46px;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.gif{flex:none;border:1.8px solid #8b9fb4;color:#8b9fb4;border-radius:6px;font-size:10.5px;font-weight:800;padding:1px 4px;line-height:1.35;background:none;cursor:pointer}
-.box input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font-size:17px;font-family:inherit;caret-color:#4aa3ff}
-.box input::placeholder{color:#7b8da0}
-.clip{flex:none;background:none;border:0;color:#8b9fb4;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.clip svg{width:22px;height:22px}
-#go{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s}
-#go:active{transform:scale(.9)}
-#go svg{width:22px;height:22px}
-#go .ic-send{display:none}
-#go.has .ic-send{display:block}
-#go.has .ic-cam{display:none}
-
-/* owner chat list */
-#list{position:absolute;inset:0;z-index:35;background:#0a131e;display:none;flex-direction:column}
-#list .lh{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;font-size:20px;font-weight:700;border-bottom:1px solid #1a2736}
-#list .lh button{width:40px;height:40px;border-radius:50%;border:0;background:var(--pill);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
-#list .lh svg{width:20px;height:20px}
-#lrows{flex:1;overflow-y:auto}
-.lr{display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer;border-bottom:1px solid #121e2b}
-.lr:active{background:rgba(255,255,255,.05)}
-.lr .la{width:50px;height:50px;flex:none}
-.lr .la .ini{font-size:18px}
-.lr img{width:50px;height:50px;border-radius:50%;object-fit:cover;background:#223}
-.lr .t{flex:1;min-width:0}
-.lr .n{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lr .l{font-size:14px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lr .w{font-size:12px;color:var(--muted);flex:none;align-self:flex-start;margin-top:4px}
-.lempty{color:var(--muted);text-align:center;padding:60px 20px;line-height:1.7;font-size:15px}
-
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1b2735;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:300;max-width:90%;text-align:center}
-#toast.show{opacity:1}
-#err{display:none;position:absolute;inset:0;z-index:40;background:#0a131e;align-items:center;justify-content:center;text-align:center;padding:30px;color:#aab;line-height:1.7}
-#err a{color:#6fc3ff}
-
-
-/* ---------- topbar2.js link ---------- */
-#topbar{flex:none;z-index:5;padding-top:env(safe-area-inset-top,0px)}
-#topbar .tb-root{background:transparent}
-#av{background:none;overflow:visible}
-#av img.plain{width:42px;height:42px}
-#st.on{color:#6fc3ff}
-#app.searching #topbar{display:none}
-
+/* card */
+.card{background:#fff;border-radius:22px;margin:15px;padding:30px 18px 24px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.avatar{width:104px;height:104px;border-radius:50%;overflow:hidden;margin:0 auto;background:#5cb8e6;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:500;color:#fff;cursor:pointer}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.name{font-size:26px;font-weight:700;margin-top:20px;word-break:break-word}
+.user{font-size:17px;color:var(--sub);margin-top:6px}
+.bio{font-size:18px;line-height:1.55;margin-top:14px;word-break:break-word}
+.send{display:inline-block;margin-top:26px;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;font-size:16px;letter-spacing:.3px;text-transform:uppercase;padding:13px 40px;border-radius:26px;transition:opacity .15s}
+.send:active{opacity:.8}
+.note{color:var(--sub);font-size:16px;line-height:1.35;margin-top:20px}
+.note b{color:#7d8083}
 </style>
 </head>
 <body>
-<div id="app">
-  <div id="wp"></div>
 
-  <div id="topbar"></div>
-
-
-  <div class="hd" id="sbar">
-    <button class="pill back" id="sClose" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
-    <div class="pill sin"><input type="text" id="sInp" placeholder="Search" autocomplete="off" enterkeyhint="search"><span id="sCnt"></span></div>
-    <div class="pill acts">
-      <button id="sUp" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
-      <button id="sDn" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-    </div>
-  </div>
-
-  <div class="abar" id="abar">
-    <button class="add" id="bAdd">Add Contact</button>
-    <button class="blk" id="bBlock">Block User</button>
-    <button class="x" id="bX" aria-label="Close">✕</button>
-  </div>
-
-  <iframe id="menuFrame" src="menu.html" title="menu"></iframe>
-
-  <div id="msgs"><div id="empty"></div></div>
-
-  <div class="cp">
-    <div class="box">
-      <button class="gif" id="gif" type="button">GIF</button>
-      <input type="text" id="inp" placeholder="Message" maxlength="2000" autocomplete="off" enterkeyhint="send">
-      <button class="clip" id="clip" type="button" aria-label="Attach">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2"/></svg>
-      </button>
-      <button id="go" aria-label="Send">
-        <svg class="ic-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="4.5"/><circle cx="12" cy="12" r="3.1"/></svg>
-        <svg class="ic-send" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.5-7.6a1 1 0 0 0 0-1.8L3.4 3.4a.9.9 0 0 0-1.3 1.1L4 11l9 1-9 1-1.9 6.4a.9.9 0 0 0 1.3 1z"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <div id="list">
-    <div class="lh">
-      <button id="lback" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button>
-      Chats
-    </div>
-    <div id="lrows"><div class="lempty">Loading...</div></div>
-  </div>
-
-  <div id="err"></div>
+<div class="card">
+  <div class="avatar" id="avatar"></div>
+  <div class="name" id="name"></div>
+  <div class="user" id="user"></div>
+  <div class="bio" id="bio"></div>
+  <a class="send" id="send" href="chat.html">Send Message</a>
+  <div class="note">If you have an account, you can contact <b id="name2"></b> right away.</div>
 </div>
 
-<div id="toast"></div>
-<div id="sheet"><div class="card" id="sheetCard"></div></div>
-<div id="dlg"><div class="box2"><h3 id="dTitle"></h3><p id="dText"></p>
-  <label id="dChkW"><input type="checkbox" id="dChk"><span id="dChkT"></span></label>
-  <div class="bt"><button id="dCancel">Cancel</button><button id="dOk">OK</button></div></div></div>
-<input type="file" id="wpFile" accept="image/*" style="display:none">
-<input type="file" id="imgFile" accept="image/*" style="display:none">
-<input type="file" id="camFile" accept="image/*" capture="environment" style="display:none">
-<div id="imgv"><img alt=""></div>
-
-<script src="topbar2.js"></script>
 <script>
-(function () {
-  var noop = function () {};
-  var bar = TopBar.mount('#topbar', { name: 'Loading...', status: '', onBack: noop, onCall: noop, onMenu: noop, onProfile: noop });
-  var r = bar.element;
-  function id(sel, v) { var e = r.querySelector(sel); if (e) e.id = v; return e; }
-  id('.tb-back', 'back');
-  var who = id('.tb-center', 'who');
-  id('.tb-avatar', 'av');
-  id('.tb-name', 'nm');
-  id('.tb-status', 'st');
-  var btns = r.querySelectorAll('.tb-btn');
-  btns[0].id = 'vcall';
-  btns[1].id = 'more';
-  who.insertAdjacentHTML('beforeend', '<svg class="mut" id="mutedI" viewBox="0 0 24 24"><path d="M3 10v4h4l5 4V6L7 10H3z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>');
-})();
-</script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-<script src="frames.js"></script>
-<script>
-const firebaseConfig = {
-  apiKey: "AIzaSyA8FQdGo-67I1RcuIt6qE0Qvi4zIONw1Cs",
-  authDomain: "dating-3182f.firebaseapp.com",
-  databaseURL: "https://dating-3182f-default-rtdb.firebaseio.com",
-  projectId: "dating-3182f",
-  appId: "1:442014957178:web:3eefba4ac486583c63c5c3"
+/* ====== Eikhane profile er info change korte parba (profile.html er sathe same) ====== */
+const PROFILE = {
+  name: "Arohi Keya",
+  username: "@arohi_keya",
+  bio: "Mobile: +880 1874467640",
+  photos: [
+    "https://i.ibb.co/ZDM3CDN/IMG-1f446fc5-66f2-4760-a8cf-e7e9b7db3743.jpg",
+    "https://i.ibb.co.com/ZDM3CDN/IMG-1f446fc5-66f2-4760-a8cf-e7e9b7db3743.jpg"
+  ]
 };
-/* Call er jonno ICE servers. Mobile data/strict network e call jorar jonno TURN lagbe:
-   { urls: "turn:YOUR_TURN_HOST:3478", username: "USER", credential: "PASS" } */
+const CHAT_PAGE = "chat.html", PROFILE_PAGE = "profile.html";
 
-/* Optional: tomar (owner) UID. Faka rakhle kono somosya nai; page shudhu call + chat er jonno cholbe. */
-const OWNER_UID = "PASTE_YOUR_UID_HERE";
-const ONLY_OWNER = true;
-const OWNER = (OWNER_UID && OWNER_UID.indexOf("PASTE") !== 0) ? OWNER_UID : "";
-
-if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth(), db = firebase.database(), fdb = firebase.firestore();
-const FV = firebase.firestore.FieldValue;
 const $ = id => document.getElementById(id);
-const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-const P = new URLSearchParams(location.search);
-const PARAM_UID = P.get("uid"), ANSWER = P.get("answer");
-const nameCache = {};
+const UID = new URLSearchParams(location.search).get("uid") || "";
+const withUid = page => page + (UID ? "?uid=" + encodeURIComponent(UID) : "");
 
-let me = null, OTHER = null, chatId = "", msgUnsub = null, sending = false;
-let other = {}, isFriend = false, iBlocked = false, msgsEmpty = true, loaded = false;
+document.title = PROFILE.name;
+$("name").textContent = PROFILE.name;
+$("name2").textContent = PROFILE.name;
+$("user").textContent = PROFILE.username;
+$("bio").textContent = PROFILE.bio;
 
-function toast(t) {
-  const el = $("toast"); el.textContent = t; el.classList.add("show");
-  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2200);
-}
-function showErr(t) { const e = $("err"); e.style.display = "flex"; e.innerHTML = t + '<br><a href="javascript:history.back()">Back</a>'; }
-function fmtTime(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
-function dayLabel(d) {
-  const t = new Date(), y = new Date(Date.now() - 864e5);
-  if (d.toDateString() === t.toDateString()) return "Today";
-  if (d.toDateString() === y.toDateString()) return "Yesterday";
-  return d.toLocaleDateString([], { month: "long", day: "numeric", year: d.getFullYear() === t.getFullYear() ? undefined : "numeric" });
-}
-function mmss(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
-function getUser(uid) {
-  if (nameCache[uid]) return Promise.resolve(nameCache[uid]);
-  return db.ref("users/" + uid).once("value").then(x => (nameCache[uid] = x.val() || {})).catch(() => ({}));
-}
+/* Send Message -> chat.html */
+$("send").href = withUid(CHAT_PAGE);
+$("avatar").onclick = () => location.href = withUid(PROFILE_PAGE);
 
-/* ---------- initials avatar ---------- */
-function initials(name) {
-  const w = String(name || "").trim().split(/\s+/).filter(Boolean);
-  if (!w.length) return "U";
-  return (w[0][0] + (w[1] ? w[1][0] : "")).toUpperCase();
+/* photo (ekta fail korle porerta, shesh e prothom okkhor) */
+const av = $("avatar");
+function loadPhoto(i) {
+  if (i >= PROFILE.photos.length) { av.textContent = PROFILE.name.trim()[0].toUpperCase(); return; }
+  const img = new Image();
+  img.alt = PROFILE.name;
+  img.referrerPolicy = "no-referrer";
+  img.onerror = () => { img.remove(); loadPhoto(i + 1); };
+  img.src = PROFILE.photos[i];
+  av.appendChild(img);
 }
-function avatarHTML(u, size, useFrame) {
-  if (u && u.photo) {
-    if (useFrame) { try { if (window.AvatarFrame) return AvatarFrame.wrap(u.photo, parseInt(u.level) || 0, size); } catch (_) {} }
-    return `<img class="plain" src="${esc(u.photo)}" alt="">`;
-  }
-  return `<div class="ini">${esc(initials(u && u.name))}</div>`;
-}
-
-/* ---------- country / registration info ---------- */
-const CC = { bangladesh: "BD", india: "IN", pakistan: "PK", nepal: "NP", "sri lanka": "LK", bhutan: "BT", maldives: "MV", usa: "US", "united states": "US", uk: "GB", "united kingdom": "GB", canada: "CA", australia: "AU", "saudi arabia": "SA", uae: "AE", "united arab emirates": "AE", qatar: "QA", kuwait: "KW", oman: "OM", malaysia: "MY", singapore: "SG", italy: "IT", france: "FR", germany: "DE", japan: "JP", china: "CN", korea: "KR", "south korea": "KR" };
-function flagEmoji(cc) { return cc.toUpperCase().replace(/./g, c => String.fromCodePoint(127397 + c.charCodeAt(0))); }
-function countryInfo(u) {
-  const raw = String(u.country || u.countryName || u.countryCode || "").trim();
-  if (!raw) return "";
-  let code = raw.length === 2 ? raw.toUpperCase() : (CC[raw.toLowerCase()] || ""), name = raw;
-  if (raw.length === 2) { try { name = new Intl.DisplayNames(["en"], { type: "region" }).of(code) || raw; } catch (_) {} }
-  return (code ? flagEmoji(code) + " " : "") + name;
-}
-function regInfo(u) {
-  let r = u.createdAt || u.joinedAt || u.regAt || u.created || u.registeredAt;
-  if (r && r.toMillis) r = r.toMillis();
-  if (typeof r === "string" && /^\d+$/.test(r)) r = Number(r);
-  if (typeof r === "number") { if (r < 1e11) r *= 1000; }
-  const d = r ? new Date(r) : null;
-  if (!d || isNaN(d)) return "";
-  return d.toLocaleDateString("en", { month: "long", year: "numeric" });
-}
-
-/* ---------- header + info card ---------- */
-function statusText(u) {
-  if (u.online === true) return { t: "online", on: true };
-  const ls = Number(u.lastSeen || u.lastActive || 0);
-  if (!ls) return { t: "last seen recently", on: false };
-  const d = new Date(ls);
-  if (d.toDateString() === new Date().toDateString()) return { t: "last seen at " + fmtTime(d), on: false };
-  return { t: "last seen " + d.toLocaleDateString([], { month: "short", day: "numeric" }), on: false };
-}
-function renderInfoCard() {
-  const el = $("empty");
-  if (!OTHER) return;
-  if (!msgsEmpty || !loaded) { el.style.display = "none"; return; }
-  const official = other.official === true || other.verified === true;
-  const c = countryInfo(other), r = regInfo(other);
-  el.innerHTML =
-    `<div class="i1">${esc(other.name || "User")}</div>` +
-    (isFriend ? "" : `<div class="i2">Not a contact</div>`) +
-    (c ? `<div class="rw"><span class="k">Country</span><span class="v">${esc(c)}</span></div>` : "") +
-    (r ? `<div class="rw"><span class="k">Registration</span><span class="v">${esc(r)}</span></div>` : "") +
-    `<div class="i3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v6M12 16.5v.5"/></svg>${official ? "Official account" : "Not an official account"}</div>`;
-  el.style.display = "flex";
-}
-function syncBar() {
-  const hidden = localStorage.getItem("hideBar_" + (me ? me.uid : "") + "_" + OTHER) === "1";
-  $("abar").classList.toggle("show", !!OTHER && !isFriend && !iBlocked && !hidden && loaded);
-  $("inp").disabled = iBlocked;
-  $("inp").placeholder = iBlocked ? "You blocked this user" : "Message";
-}
-function watchOther() {
-  db.ref("users/" + OTHER).on("value", s => {
-    other = s.val() || {};
-    $("nm").textContent = other.name || "User";
-    $("av").innerHTML = avatarHTML(other, 42, true);
-    const st = statusText(other);
-    $("st").textContent = st.t; $("st").classList.toggle("on", st.on);
-    loaded = true; syncBar(); renderInfoCard();
-  }, () => { $("nm").textContent = "User"; loaded = true; });
-  fdb.collection("friends").doc(me.uid).collection("list").doc(OTHER).onSnapshot(s => { isFriend = s.exists; syncBar(); renderInfoCard(); }, () => {});
-  fdb.collection("blocks").doc(me.uid).collection("list").doc(OTHER).onSnapshot(s => { iBlocked = s.exists; syncBar(); }, () => {});
-}
-
-function mx_watchChatMeta() {
-  fdb.collection("chats").doc(chatId).onSnapshot(sn => {
-    const d = sn.exists ? sn.data() : {};
-    const c = d["clr_" + me.uid], cm = c && c.toMillis ? c.toMillis() : (Number(c) || 0);
-    if (cm > mx_clearedAt) { mx_clearedAt = cm; mx_draw(); }
-    if (("mute_" + me.uid) in d) { mx_muteUntil = Number(d["mute_" + me.uid]) || 0; mx_syncMute(); }
-  }, () => {});
-}
-
-/* Add Contact / Block */
-$("bAdd").onclick = async () => {
-  try {
-    await fdb.collection("friends").doc(me.uid).collection("list").doc(OTHER).set({ name: other.name || "", photo: other.photo || "", t: FV.serverTimestamp() });
-    toast("Contact e add hoyeche");
-  } catch (e) { toast("Add hoy nai: " + (e.code || e.message)); }
-};
-async function toggleBlock() {
-  try {
-    const ref = fdb.collection("blocks").doc(me.uid).collection("list").doc(OTHER);
-    if (iBlocked) { await ref.delete(); toast("Unblock kora hoyeche"); }
-    else {
-      if (!confirm((other.name || "Ei user") + " ke block korbe?")) return;
-      await ref.set({ t: FV.serverTimestamp() }); toast("Block kora hoyeche");
-    }
-  } catch (e) { toast("Hoy nai: " + (e.code || e.message)); }
-}
-$("bBlock").onclick = toggleBlock;
-
-$("bX").onclick = () => { localStorage.setItem("hideBar_" + me.uid + "_" + OTHER, "1"); syncBar(); };
-
-/* ---------- messages ---------- */
-let mx_lastSnap = null, mx_clearedAt = 0, mx_muteUntil = 0, mx_sq = "", mx_marks = [], mx_cur = -1, mx_wpTarget = null;
-function mx_msMs(doc) { const t = doc.data({ serverTimestamps: "estimate" }).createdAt; return t && t.toMillis ? t.toMillis() : Date.now(); }
-function mx_hl(text, q) {
-  text = String(text == null ? "" : text);
-  if (!q) return esc(text);
-  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-  let out = "", last = 0, m;
-  while ((m = re.exec(text))) {
-    out += esc(text.slice(last, m.index)) + "<mark>" + esc(m[0]) + "</mark>";
-    last = m.index + m[0].length;
-    if (!m[0].length) re.lastIndex++;
-  }
-  return out + esc(text.slice(last));
-}
-function render(snap) { mx_lastSnap = snap; mx_draw(); }
-function mx_draw() {
-  if (!mx_lastSnap) return;
-  const box = $("msgs");
-  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
-  box.querySelectorAll(".m,.day").forEach(n => n.remove());
-  const docs = mx_lastSnap.docs.filter(doc => mx_msMs(doc) > mx_clearedAt);
-  msgsEmpty = docs.length === 0;
-  if (msgsEmpty) { renderInfoCard(); return; }
-  $("empty").style.display = "none";
-  let lastDay = "", html = "";
-  docs.forEach(doc => {
-    const m = doc.data({ serverTimestamps: "estimate" });
-    const d = m.createdAt && m.createdAt.toDate ? m.createdAt.toDate() : new Date();
-    const dl = dayLabel(d);
-    if (dl !== lastDay) { html += `<div class="day">${esc(dl)}</div>`; lastDay = dl; }
-    const mine = m.from === me.uid;
-    html += `<div class="m ${mine ? "me" : "th"}">${m.img ? '<img class="pic" src="' + esc(m.img) + '" alt="">' : ""}${mx_hl(m.text, mx_sq)}<span class="tm">${fmtTime(d)}${mine
-      ? '<svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ""}</span></div>`;
-  });
-  box.insertAdjacentHTML("beforeend", html);
-  if (!mx_sq && (nearBottom || !mx_draw._first)) box.scrollTop = box.scrollHeight;
-  mx_draw._first = true;
-  if (mx_sq) mx_applySearch(false);
-}
-
-/* ---------- Search ---------- */
-function mx_openSearch() {
-  $("app").classList.add("searching");
-  $("sInp").value = ""; mx_sq = ""; mx_cur = -1; $("sCnt").textContent = "";
-  setTimeout(() => $("sInp").focus(), 60);
-}
-function mx_closeSearch() {
-  $("app").classList.remove("searching");
-  mx_sq = ""; mx_marks = []; mx_cur = -1; mx_draw();
-  const b = $("msgs"); b.scrollTop = b.scrollHeight;
-}
-function mx_applySearch(scroll) {
-  mx_marks = Array.from($("msgs").querySelectorAll("mark"));
-  if (!mx_marks.length) { mx_cur = -1; $("sCnt").textContent = "No results"; return; }
-  if (mx_cur < 0 || mx_cur >= mx_marks.length) { mx_cur = mx_marks.length - 1; scroll = true; }
-  mx_marks.forEach(x => x.classList.remove("cur"));
-  mx_marks[mx_cur].classList.add("cur");
-  $("sCnt").textContent = (mx_cur + 1) + " of " + mx_marks.length;
-  if (scroll) mx_marks[mx_cur].scrollIntoView({ block: "center" });
-}
-$("sInp").addEventListener("input", () => {
-  mx_sq = $("sInp").value.trim(); mx_cur = -1; mx_draw();
-  if (!mx_sq) $("sCnt").textContent = "";
-});
-$("sInp").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("sUp").click(); } });
-$("sUp").onclick = () => { if (!mx_marks.length) return; mx_cur = mx_cur > 0 ? mx_cur - 1 : mx_marks.length - 1; mx_applySearch(true); };
-$("sDn").onclick = () => { if (!mx_marks.length) return; mx_cur = (mx_cur + 1) % mx_marks.length; mx_applySearch(true); };
-$("sClose").onclick = mx_closeSearch;
-
-function watchMessages() {
-  if (msgUnsub) msgUnsub();
-  msgUnsub = fdb.collection("chats").doc(chatId).collection("messages").orderBy("createdAt", "asc").limitToLast(200)
-    .onSnapshot(render, err => {
-      console.error("messages:", err);
-      showErr("Message load hoy nai: " + esc(err.code || err.message));
-    });
-}
-async function sendRaw(text) {
-  if (!OTHER) throw new Error("Kar sathe chat seta select kora nai");
-  const chatRef = fdb.collection("chats").doc(chatId);
-  const batch = fdb.batch();
-  batch.set(chatRef, { members: [me.uid, OTHER], lastMessage: text.slice(0, 80), lastFrom: me.uid, updatedAt: FV.serverTimestamp() }, { merge: true });
-  batch.set(chatRef.collection("messages").doc(), { from: me.uid, to: OTHER, text: text, createdAt: FV.serverTimestamp() });
-  await batch.commit();
-}
-async function send(text) {
-  text = String(text || "").trim().slice(0, 2000);
-  if (!text || sending) return;
-  if (!OTHER) return toast("Ekhane shudhu call kora jay");
-  if (iBlocked) return toast("Age unblock koro");
-  sending = true;
-  $("inp").value = ""; syncBtn();
-  try { await sendRaw(text); }
-  catch (e) { console.error("send:", e); $("inp").value = text; syncBtn(); toast("Pathano jay nai: " + (e.code || e.message)); }
-  finally { sending = false; }
-}
-
-/* ---------- UI ---------- */
-function syncBtn() { $("go").classList.toggle("has", $("inp").value.trim().length > 0); }
-$("inp").addEventListener("input", syncBtn);
-$("inp").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); send($("inp").value); } });
-$("go").onclick = () => { if ($("inp").value.trim()) send($("inp").value); else if (!OTHER) toast("Ekhane shudhu call kora jay"); else $("camFile").click(); };
-$("gif").onclick = () => toast("GIF shigghoi ashchhe");
-$("clip").onclick = () => { if (!OTHER) return toast("Ekhane shudhu call kora jay"); $("imgFile").click(); };
-$("back").onclick = () => { if (history.length > 1) history.back(); else location.href = "inbox.html"; };
-const goProfile = () => { if (OTHER) location.href = "view-profile.html?uid=" + encodeURIComponent(OTHER); };
-$("who").onclick = goProfile;
-$("more").onclick = e => { e.stopPropagation(); mx_openMenu(); };
-if (window.visualViewport) window.visualViewport.addEventListener("resize", () => { const b = $("msgs"); b.scrollTop = b.scrollHeight; });
-
-
-
-/* ---------- Image pathano ---------- */
-function mx_shrink(file) {
-  return new Promise((res, rej) => {
-    const rd = new FileReader(); rd.onerror = rej;
-    rd.onload = () => {
-      const img = new Image(); img.onerror = rej;
-      img.onload = () => {
-        let max = 1024, q = 0.72, out = "";
-        for (let i = 0; i < 6; i++) {
-          const sc = Math.min(1, max / Math.max(img.width, img.height));
-          const cv = document.createElement("canvas");
-          cv.width = Math.max(1, Math.round(img.width * sc)); cv.height = Math.max(1, Math.round(img.height * sc));
-          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-          out = cv.toDataURL("image/jpeg", q);
-          if (out.length < 700000) break;
-          max *= 0.8; q = Math.max(0.5, q - 0.05);
-        }
-        res(out);
-      };
-      img.src = rd.result;
-    };
-    rd.readAsDataURL(file);
-  });
-}
-async function mx_sendImg(file) {
-  if (!file) return;
-  if (!OTHER) return toast("Ekhane shudhu call kora jay");
-  if (iBlocked) return toast("Age unblock koro");
-  if (sending) return;
-  sending = true; toast("Photo pathano hochhe...");
-  try {
-    const url = await mx_shrink(file);
-    const cap = $("inp").value.trim().slice(0, 500);
-    const chatRef = fdb.collection("chats").doc(chatId), batch = fdb.batch();
-    batch.set(chatRef, { members: [me.uid, OTHER], lastMessage: "📷 " + (cap || "Photo"), lastFrom: me.uid, updatedAt: FV.serverTimestamp() }, { merge: true });
-    batch.set(chatRef.collection("messages").doc(), { from: me.uid, to: OTHER, text: cap, img: url, createdAt: FV.serverTimestamp() });
-    await batch.commit();
-    $("inp").value = ""; syncBtn();
-  } catch (e) { console.error("img:", e); toast("Photo pathano jay nai: " + (e.code || e.message)); }
-  finally { sending = false; }
-}
-["imgFile", "camFile"].forEach(id => { $(id).onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; mx_sendImg(f); }; });
-$("msgs").addEventListener("click", e => {
-  if (e.target.classList && e.target.classList.contains("pic")) { $("imgv").querySelector("img").src = e.target.src; $("imgv").classList.add("open"); }
-});
-$("imgv").onclick = () => { $("imgv").classList.remove("open"); };
-
-/* ================= MENU ACTIONS ================= */
-function mx_needOther() { if (!OTHER) { toast("Ekhane eta kaj korbe na"); return true; } return false; }
-const mx_lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
-const mx_lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (_) { return false; } };
-const mx_kMute = () => "mute_" + me.uid + "_" + OTHER, mx_kClr = () => "clr_" + me.uid + "_" + OTHER;
-const mx_chatDoc = () => fdb.collection("chats").doc(chatId);
-
-function mx_dlg(o) {
-  return new Promise(res => {
-    $("dTitle").textContent = o.title; $("dText").textContent = o.text || "";
-    $("dChkW").style.display = o.check ? "flex" : "none"; $("dChkT").textContent = o.check || ""; $("dChk").checked = false;
-    $("dOk").textContent = o.ok || "OK"; $("dOk").className = o.danger ? "danger" : "";
-    $("dlg").classList.add("open");
-    const done = v => { const c = $("dChk").checked; $("dlg").classList.remove("open"); res({ ok: v, checked: c }); };
-    $("dOk").onclick = () => done(true);
-    $("dCancel").onclick = () => done(false);
-    $("dlg").onclick = e => { if (e.target === $("dlg")) done(false); };
-  });
-}
-
-/* Mute */
-function mx_isMuted() { return mx_muteUntil > Date.now(); }
-function mx_syncMute() {
-  const m = !!OTHER && mx_isMuted();
-  $("mutedI").style.display = m ? "block" : "none";
-}
-function mx_setMute(ms) {
-  if (mx_needOther()) return;
-  const until = ms === 0 ? 0 : (ms === Infinity ? 32503680000000 : Date.now() + ms);
-  mx_muteUntil = until;
-  mx_lsSet(mx_kMute(), until ? String(until) : null);
-  mx_chatDoc().update({ ["mute_" + me.uid]: until }).catch(() => {});
-  mx_syncMute();
-  toast(!until ? "Unmute kora hoyeche" : ms === Infinity ? "Mute kora hoyeche (forever)" : "Mute kora hoyeche");
-}
-setInterval(() => { if (OTHER) mx_syncMute(); }, 30000);
-window.isChatMuted = uid => { try { return Number(localStorage.getItem("mute_" + (me ? me.uid : "") + "_" + uid)) > Date.now(); } catch (_) { return false; } };
-/* Clear history (shudhu nijer jonno) */
-function mx_doClear() {
-  let mx = 0;
-  if (mx_lastSnap) mx_lastSnap.docs.forEach(d => { mx = Math.max(mx, mx_msMs(d)); });
-  mx_clearedAt = Math.max(mx_clearedAt, mx);
-  mx_lsSet(mx_kClr(), String(mx_clearedAt));
-  mx_chatDoc().update({ ["clr_" + me.uid]: mx_clearedAt }).catch(() => {});
-  mx_draw();
-}
-async function mx_clearHistory() {
-  if (mx_needOther()) return;
-  if (!mx_lastSnap || !mx_lastSnap.docs.some(d => mx_msMs(d) > mx_clearedAt)) return toast("Kono message nai");
-  const r = await mx_dlg({ title: "Clear History", text: "Ei chat er shob message tomar jonno muche jabe. " + (other.name || "Onno jon") + " er kache message thakbe.", ok: "Clear", danger: true });
-  if (!r.ok) return;
-  mx_doClear(); toast("History clear kora hoyeche");
-}
-
-/* Delete chat */
-async function mx_wipeChat() {
-  const col = mx_chatDoc().collection("messages");
-  for (;;) {
-    const sn = await col.limit(400).get();
-    if (sn.empty) break;
-    const b = fdb.batch(); sn.forEach(d => b.delete(d.ref)); await b.commit();
-  }
-  await mx_chatDoc().delete();
-}
-async function mx_deleteChat() {
-  if (mx_needOther()) return;
-  const nm = other.name || "user";
-  const r = await mx_dlg({ title: "Delete chat", text: "Ei chat ta delete korbe?", check: "Also delete for " + nm, ok: "Delete", danger: true });
-  if (!r.ok) return;
-  if (r.checked) {
-    try { await mx_wipeChat(); }
-    catch (e) { mx_doClear(); return toast("Duijoner jonno delete hoy nai: " + (e.code || e.message)); }
-  } else {
-    mx_doClear();
-    try { await mx_chatDoc().update({ ["del_" + me.uid]: FV.serverTimestamp() }); } catch (_) {}
-  }
-  location.href = "inbox.html";
-}
-
-/* Wallpaper */
-const mx_WPS = [
-  "linear-gradient(180deg,#0f2027,#203a43,#2c5364)",
-  "linear-gradient(180deg,#141e30,#243b55)",
-  "linear-gradient(180deg,#1f1c2c,#928dab)",
-  "linear-gradient(180deg,#2b1055,#7597de)",
-  "linear-gradient(180deg,#134e5e,#71b280)",
-  "linear-gradient(180deg,#42275a,#734b6d)",
-  "linear-gradient(180deg,#232526,#414345)",
-  "#000000",
-  "#0a131e"
-];
-const mx_wpKey = () => "wp_" + (me ? me.uid : "") + "_" + (mx_wpTarget || "lobby");
-function mx_loadWp() { try { return JSON.parse(mx_lsGet(mx_wpKey()) || "null"); } catch (_) { return null; } }
-function mx_applyWp(w) {
-  const el = $("wp");
-  if (!w) { el.style.background = ""; el.style.display = "none"; return; }
-  el.style.display = "block";
-  el.style.background = w.t === "img"
-    ? 'linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),url("' + w.v + '") center/cover no-repeat'
-    : w.v;
-}
-function mx_saveWp(w) {
-  if (!mx_lsSet(mx_wpKey(), w ? JSON.stringify(w) : null)) toast("Wallpaper save hoy nai (storage full)");
-  mx_applyWp(w); mx_openWpSheet();
-}
-function mx_openWpSheet() {
-  const curW = mx_loadWp();
-  const isSel = v => curW && curW.t === "css" && curW.v === v;
-  $("sheetCard").innerHTML = '<h3>Change Wallpaper</h3><div class="swg">' +
-    '<button class="sw' + (!curW ? " sel" : "") + '" data-d="1">Default</button>' +
-    mx_WPS.map((v, i) => '<button class="sw' + (isSel(v) ? " sel" : "") + '" data-i="' + i + '" style="background:' + v + '"></button>').join("") +
-    '</div><button class="sbtn" id="wpGal">Choose from gallery</button><button class="sbtn link" id="wpClose">Close</button>';
-  $("sheet").classList.add("open");
-  $("sheetCard").querySelectorAll(".sw").forEach(b => {
-    b.onclick = () => b.dataset.d ? mx_saveWp(null) : mx_saveWp({ t: "css", v: mx_WPS[+b.dataset.i] });
-  });
-  $("wpGal").onclick = () => $("wpFile").click();
-  $("wpClose").onclick = () => $("sheet").classList.remove("open");
-}
-$("sheet").onclick = e => { if (e.target === $("sheet")) $("sheet").classList.remove("open"); };
-$("wpFile").onchange = e => {
-  const f = e.target.files && e.target.files[0]; e.target.value = "";
-  if (!f) return;
-  const rd = new FileReader();
-  rd.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      const sc = Math.min(1, 1280 / Math.max(img.width, img.height));
-      const cv = document.createElement("canvas");
-      cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
-      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-      mx_saveWp({ t: "img", v: cv.toDataURL("image/jpeg", 0.72) });
-    };
-    img.onerror = () => toast("Image load hoy nai");
-    img.src = rd.result;
-  };
-  rd.readAsDataURL(f);
-};
-
-
-/* ================= MENU (menu.html) <-> chat.html ================= */
-function mx_goCall(video) {
-  location.href = "call.html?start=1" + (video ? "&video=1" : "") + (OTHER ? "&uid=" + encodeURIComponent(OTHER) : "");
-}
-function mx_openMenu() {
-  const f = $("menuFrame");
-  const top = Math.round($("more").getBoundingClientRect().bottom + 8);
-  try { f.contentWindow.postMessage({ mxState: { muted: !!OTHER && mx_isMuted(), isFriend: isFriend, iBlocked: iBlocked, top: top } }, "*"); } catch (_) {}
-  f.classList.add("open");
-}
-function mx_closeMenu() { $("menuFrame").classList.remove("open"); }
-const MX_ACT = {
-  close() {},
-  mute(ms) { mx_setMute(ms); },
-  video() { mx_goCall(true); },
-  search() { if (mx_needOther()) return; mx_openSearch(); },
-  async contact() {
-    if (mx_needOther()) return;
-    if (!isFriend) { $("bAdd").onclick(); return; }
-    try { await fdb.collection("friends").doc(me.uid).collection("list").doc(OTHER).delete(); toast("Contact theke remove kora hoyeche"); }
-    catch (e) { toast("Hoy nai: " + (e.code || e.message)); }
-  },
-  wallpaper() { mx_openWpSheet(); },
-  clear() { mx_clearHistory(); },
-  del() { mx_deleteChat(); },
-  block() { if (mx_needOther()) return; toggleBlock(); }
-};
-window.addEventListener("message", e => {
-  if (e.source !== $("menuFrame").contentWindow || !e.data || !e.data.mxMenu) return;
-  const fn = MX_ACT[e.data.mxMenu];
-  mx_closeMenu();
-  if (fn) fn.apply(null, e.data.args || []);
-});
-$("vcall").onclick = () => mx_goCall(false);
-function updatePresence() {
-  if (!me || (OWNER && me.uid === OWNER)) return;
-  db.ref("chatPresence/" + me.uid).set({ t: firebase.database.ServerValue.TIMESTAMP, busy: false }).catch(() => {});
-}
-function startPresence() {
-  if (!me || (OWNER && me.uid === OWNER)) return;
-  db.ref("chatPresence/" + me.uid).onDisconnect().remove().then(updatePresence).catch(updatePresence);
-  setInterval(updatePresence, 30000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) updatePresence(); });
-}
-
-/* ---------- owner er chat list ---------- */
-function showList() {
-  $("list").style.display = "flex";
-  fdb.collection("chats").where("members", "array-contains", me.uid).onSnapshot(async snap => {
-    const rows = $("lrows");
-    if (snap.empty) { rows.innerHTML = '<div class="lempty">Ekhono keu message kore ni.</div>'; return; }
-    const items = snap.docs.map(d => ({ id: d.id, c: d.data() }))
-      .sort((a, b) => ((b.c.updatedAt && b.c.updatedAt.toMillis) ? b.c.updatedAt.toMillis() : 0) - ((a.c.updatedAt && a.c.updatedAt.toMillis) ? a.c.updatedAt.toMillis() : 0));
-    const users = await Promise.all(items.map(i => getUser((i.c.members || []).find(x => x !== me.uid))));
-    rows.innerHTML = items.map((i, k) => {
-      const uid = (i.c.members || []).find(x => x !== me.uid), u = users[k] || {};
-      const t = i.c.updatedAt && i.c.updatedAt.toDate ? i.c.updatedAt.toDate() : null;
-      return `<div class="lr" onclick="location.href='chat.html?uid=${encodeURIComponent(uid)}'">
-        <div class="la">${avatarHTML(u, 50, false)}</div>
-        <div class="t"><div class="n">${esc(u.name || "User")}</div><div class="l">${esc(i.c.lastMessage || "")}</div></div>
-        <div class="w">${t ? (t.toDateString() === new Date().toDateString() ? fmtTime(t) : t.toLocaleDateString([], { month: "short", day: "numeric" })) : ""}</div>
-      </div>`;
-    }).join("");
-  }, err => { $("lrows").innerHTML = '<div class="lempty" style="color:#ff8a8a">Load hoy nai: ' + esc(err.code || err.message) + '</div>'; });
-}
-$("lback").onclick = () => { location.href = "index.html"; };
-
-/* chat.html e kew call korle, ei page e khola onno ekjon er kache ring hoy (incoming-call.js) */
-window.__inCall = () => false;
-window.onIncomingAccept = id => { location.href = "call.html?answer=" + encodeURIComponent(id); };
-
-function lobbyMode() {
-  $("nm").textContent = "Call";
-  $("st").textContent = "Online user der sathe";
-  $("av").innerHTML = `<div class="ini">📞</div>`;
-  $("empty").innerHTML = "";
-  $("empty").style.display = "none";
-  $("inp").disabled = true;
-  $("who").onclick = null;
-}
-
-auth.onAuthStateChanged(user => {
-  if (!user) { location.href = "login.html"; return; }
-  me = user;
-  if (ANSWER) { location.replace("call.html?answer=" + encodeURIComponent(ANSWER) + (PARAM_UID ? "&uid=" + encodeURIComponent(PARAM_UID) : "")); return; }
-  const iAmOwner = !!OWNER && me.uid === OWNER;
-  let target;
-  if (ANSWER && PARAM_UID) target = PARAM_UID;
-  else if (iAmOwner) target = PARAM_UID;
-  else if (OWNER) target = ONLY_OWNER ? OWNER : (PARAM_UID || OWNER);
-  else target = PARAM_UID;
-  startPresence();
-  mx_wpTarget = target || null; mx_applyWp(mx_loadWp());
-  if (!target) { if (iAmOwner) return showList(); return lobbyMode(); }
-  OTHER = target;
-  if (OTHER === me.uid) return showErr("Nijer sathe chat kora jay na.");
-  chatId = [me.uid, OTHER].sort().join("_");
-  mx_clearedAt = Number(mx_lsGet(mx_kClr())) || 0;
-  mx_muteUntil = Number(mx_lsGet(mx_kMute())) || 0;
-  mx_syncMute();
-  mx_watchChatMeta();
-  watchOther();
-  watchMessages();
-});
+loadPhoto(0);
 </script>
-<script src="incoming-call.js"></script>
+
+<script src="topbar.js"></script>  
 </body>
 </html>
