@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>try{sessionStorage.removeItem("kick_after");sessionStorage.removeItem("kick_now");}catch(e){}</script>
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chat</title>
@@ -116,21 +117,89 @@ body::before{
 .sbar button{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;padding:0 4px}
 body.wp{background-size:cover;background-position:center}
 body.wp::before{display:none}
+
+/* ===== Telegram look (v3) ===== */
+:root{--pill:rgba(37,45,58,.95);--theirs:#212d3b;--tgblue:#6ab7f5}
+.top{gap:9px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 8px}
+.btn{width:46px;height:46px}
+.btn svg{width:23px;height:23px}
+.who{gap:10px;padding:5px 18px 5px 5px}
+.avatar{width:44px;height:44px;font-size:18px}
+.name{font-size:17px}
+.status{font-size:13.5px}
+.status.online{color:var(--tgblue)}
+.right{padding:0 5px}
+.right .btn{width:46px;height:46px}
+
+/* Add Contact / Block User */
+.cbar{display:none;align-items:center;margin:2px 10px 2px;height:46px;padding:0 6px 0 8px}
+.cbar.show{display:flex}
+.cbar button{background:none;border:0;cursor:pointer;font:inherit;font-size:16px;font-weight:500;height:100%;transition:opacity .15s}
+.cbar button:active{opacity:.6}
+.cbar .ca{flex:1;color:var(--tgblue)}
+.cbar .cx{flex:1;color:#ea6571}
+.cbar .cc{flex:none;width:38px;font-size:26px;font-weight:400;color:#9aa8b8}
+
+/* info card in the middle */
+.empty{width:min(78%,290px);background:rgba(37,48,61,.72);border-radius:20px;padding:14px 16px 15px;margin:auto;text-align:center}
+.ic-name{font-size:17px;font-weight:600}
+.ic-sub{font-size:16.5px;color:#aebccb;margin-top:4px}
+.ic-grid{display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:10px;row-gap:9px;margin-top:14px;font-size:14.5px;align-items:center}
+.ic-grid span{color:#c2cfdc;text-align:right}
+.ic-grid b{font-weight:600;text-align:left;display:flex;align-items:center;gap:6px}
+.ic-grid .flag{width:20px;height:13px;flex:none}
+.ic-off{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:14px;font-size:14.5px;color:#c2cfdc}
+.ic-off svg{width:17px;height:17px;flex:none;color:#aebccb}
+
+/* message bubbles */
+.msgs{gap:4px;padding:10px 10px 8px}
+.bubble{padding:5px 10px 5px 12px;border-radius:18px;font-size:16px;line-height:1.3;box-shadow:none}
+.bubble::after{content:"";display:block;clear:both}
+.bubble .mt{display:inline}
+.bubble small{float:right;display:block;margin:8px 0 -2px 10px;font-size:11.5px;line-height:1;opacity:.72;text-align:right}
+.fileCard span small{float:none;margin:2px 0 0;text-align:left}
+.mine{background:linear-gradient(160deg,#3380e2,#2a88e4);border-bottom-right-radius:6px}
+.theirs{background:var(--theirs);border-bottom-left-radius:6px}
+
+/* call bubble (Telegram style) */
+.bubble.callb{padding:8px 14px 8px 13px;min-width:232px}
+.callCard{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.cc-text b{display:block;font-size:15.5px;font-weight:500;line-height:1.3}
+.cc-sub{display:flex;align-items:center;gap:3px;font-size:13px;line-height:1.4;margin-top:1px}
+.cc-sub svg{width:14px;height:14px;flex:none;stroke:#4fe07c;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cc-sub span{opacity:.92}
+.cc-ic svg{width:22px;height:22px;display:block;color:#fff;fill:currentColor;stroke:none}
+
+/* composer: choto + smooth */
+.bar{margin:4px 10px calc(env(safe-area-inset-bottom,0px) + 8px);padding:2px 3px 2px 10px;gap:4px;border-radius:999px;
+  background:rgba(33,45,59,.92);border:1px solid rgba(255,255,255,.05);
+  box-shadow:0 3px 12px rgba(0,0,0,.22);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.bar:focus-within{border-color:rgba(106,183,245,.35);box-shadow:0 3px 12px rgba(0,0,0,.25),0 0 0 2px rgba(42,140,247,.10)}
+.bar input{font-size:15px;padding:5px 2px}
+.bar .btn{width:30px;height:30px}
+.bar .btn svg{width:18px;height:18px}
+.bar .round{width:32px;height:32px;box-shadow:none}
+.bar .round svg{width:17px;height:17px}
+.gif{font-size:8px}
+.status .dots i{font-style:normal;animation:tdot 1.2s infinite both}
+.status .dots i:nth-child(2){animation-delay:.2s}
+.status .dots i:nth-child(3){animation-delay:.4s}
+@keyframes tdot{0%,80%,100%{opacity:.2}40%{opacity:1}}
 </style>
 </head>
 <body>
 <div class="app">
 
   <header class="top">
-    <a class="btn pill" id="backBtn" href="index.html" aria-label="Back">
+    <a class="btn pill" id="backBtn" aria-label="Back">
       <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
     </a>
 
-    <a class="who pill" id="profileLink" href="profile.html" aria-label="Open profile">
+    <a class="who pill" id="profileLink" aria-label="Profile">
       <div class="avatar" id="avatar">A</div>
       <div class="who-text">
         <div class="name" id="name">Arohi Keya</div>
-        <div class="status" id="status">last seen at 1:39 AM</div>
+        <div class="status online" id="status">online</div>
       </div>
     </a>
 
@@ -145,6 +214,13 @@ body.wp::before{display:none}
   </header>
 
 
+  <!-- Add Contact / Block User bar -->
+  <div class="cbar pill show" id="cbar">
+    <button type="button" class="ca" id="cbAdd">Add Contact</button>
+    <button type="button" class="cx" id="cbBlock">Block User</button>
+    <button type="button" class="cc" id="cbClose" aria-label="Close">&times;</button>
+  </div>
+
   <!-- search bar -->
   <div class="sbar pill" id="sbar">
     <input id="sinput" type="text" placeholder="Search messages">
@@ -153,9 +229,15 @@ body.wp::before{display:none}
 
   <main class="msgs" id="msgs">
     <div class="empty" id="empty">
-      <p><b>No messages here yet…</b></p>
-      <p>Send a message or tap the greeting below.</p>
-      <button id="greet" type="button" aria-label="Send greeting">🐐</button>
+      <div class="ic-name" id="icName">Arohi Keya</div>
+      <div class="ic-sub" id="icSub">Not a contact</div>
+      <div class="ic-grid">
+        <span>Phone number</span>
+        <b><svg class="flag" viewBox="0 0 20 13"><rect width="20" height="13" rx="1.5" fill="#006a4e"/><circle cx="9" cy="6.5" r="3.6" fill="#f42a41"/></svg>Bangladesh</b>
+        <span>Registration</span>
+        <b>May 2025</b>
+      </div>
+      <div class="ic-off"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="currentColor" stroke="none"/><path d="M12 7.5v5.5M12 16.2v.2" stroke="#1d2836" stroke-width="2.4" stroke-linecap="round"/></svg>Not an official account</div>
     </div>
   </main>
 
@@ -196,13 +278,13 @@ body.wp::before{display:none}
 
 <script>
 (function(){
+  try { sessionStorage.setItem("call_from", location.href); } catch (e) {}   // call shesh hole thik ei URL e fire asbe
   var q = new URLSearchParams(location.search);
   var uid  = q.get("uid")  || q.get("id") || "";
   var name = q.get("name") || "Arohi Keya";
   var photo = q.get("photo") || "https://i.ibb.co/FqKT4t8v/IMG-1f446fc5-66f2-4760-a8cf-e7e9b7db3743.jpg";
   var suffix = uid ? "?uid=" + encodeURIComponent(uid) + "&name=" + encodeURIComponent(name) : "";
 
-  document.getElementById("profileLink").href = "profile.html" + suffix;
   document.getElementById("callLink").href    = "call.html" + suffix;
 
   document.getElementById("name").textContent = name;
@@ -226,7 +308,6 @@ body.wp::before{display:none}
   }
   function size(n){ return n>1048576 ? (n/1048576).toFixed(1)+" MB" : Math.max(1,Math.round(n/1024))+" KB"; }
   function draw(m){
-    empty.classList.add("hidden");
     var b = document.createElement("div");
     b.className = "bubble " + (m.me ? "mine" : "theirs");
     if (m.img) { var im = document.createElement("img"); im.src = m.img; im.alt = ""; b.appendChild(im); }
@@ -237,10 +318,27 @@ body.wp::before{display:none}
       var sm = document.createElement("small"); sm.textContent = m.size || "";
       sp.appendChild(sm); f.appendChild(sp); b.appendChild(f);
     }
-    if (m.text) { var t = document.createElement("div"); t.textContent = m.text; b.appendChild(t); }
-    var s = document.createElement("small");
-    s.textContent = timeStr(m.t) + " \u2713";
-    b.appendChild(s);
+    if (m.call) {
+      b.classList.add("callb");
+      var cc = document.createElement("div"); cc.className = "callCard";
+      var ct = document.createElement("div"); ct.className = "cc-text";
+      var cb = document.createElement("b"); cb.textContent = m.call.title;
+      var cs = document.createElement("div"); cs.className = "cc-sub";
+      cs.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+      var csp = document.createElement("span"); csp.textContent = m.call.sub; cs.appendChild(csp);
+      ct.appendChild(cb); ct.appendChild(cs);
+      var ci = document.createElement("div"); ci.className = "cc-ic";
+      ci.innerHTML = m.call.video
+        ? '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M16.5 10.2l4.7-2.8a.6.6 0 0 1 .9.5v8.2a.6.6 0 0 1-.9.5l-4.7-2.8z"/></svg>'
+        : '<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
+      cc.appendChild(ct); cc.appendChild(ci); b.appendChild(cc);
+    }
+    if (m.text) { var t = document.createElement("div"); t.className = "mt"; t.textContent = m.text; b.appendChild(t); }
+    if (!m.call) {
+      var s = document.createElement("small");
+      s.textContent = timeStr(m.t) + (m.me ? " \u2713" : "");
+      b.appendChild(s);
+    }
     msgs.appendChild(b);
     msgs.scrollTop = msgs.scrollHeight;
   }
@@ -248,6 +346,28 @@ body.wp::before{display:none}
     text = (text || "").trim();
     if (!text) return;
     draw({ text: text, me: true, t: Date.now() });
+    // ready / rdy likhle: 2s por 2s typing, ei rokom 3 bar, tarpor message ashbe
+    if (/\b(ready|rdy|redy)\b/i.test(text) && !blocked && !replying) {
+      replying = true;
+      var T = 2000;                                  // 2 second
+      setTimeout(function(){ setTyping(true);  }, T * 1);   // 2s  -> typing
+      setTimeout(function(){ setTyping(false); }, T * 2);   // 4s  -> online
+      setTimeout(function(){ setTyping(true);  }, T * 3);   // 6s  -> typing
+      setTimeout(function(){ setTyping(false); }, T * 4);   // 8s  -> online
+      setTimeout(function(){ setTyping(true);  }, T * 5);   // 10s -> typing
+      setTimeout(function(){                                 // 12s -> typing shesh, message ashe
+        setTyping(false);
+        replying = false;
+        if (!blocked) draw({ text: REPLY_TEXT, me: false, t: Date.now() });
+      }, T * 6);
+    }
+  }
+  var replying = false;
+  var REPLY_TEXT = "হে রেডি কল কল দেন কল শেষ করে whatsup এ মেসেজ দেন";
+  function setTyping(on){
+    var st = document.getElementById("status");
+    if (on) st.innerHTML = 'typing<span class="dots"><i>.</i><i>.</i><i>.</i></span>';
+    else st.textContent = "online";
   }
   function sendInput(){
     send(input.value);
@@ -280,7 +400,23 @@ body.wp::before{display:none}
   cam.addEventListener("click", function(){ camInput.click(); });
   fileInput.addEventListener("change", function(){ sendFile(fileInput.files[0]); fileInput.value = ""; });
   camInput.addEventListener("change", function(){ sendFile(camInput.files[0]); camInput.value = ""; });
-  document.getElementById("greet").addEventListener("click", function(){ send("👋 Hello!"); });
+  document.getElementById("icName").textContent = name;
+
+  /* ===== call shesh hole chat e Telegram er moto call box dekhabe ===== */
+  (function(){
+    var raw = null, log = null;
+    try { raw = sessionStorage.getItem("call_log"); sessionStorage.removeItem("call_log"); } catch(e) {}
+    if (!raw) return;
+    try { log = JSON.parse(raw); } catch(e) { return; }
+    if (!log) return;
+    var tm = timeStr(log.t || Date.now()), call;
+    if (log.status === "ended") {
+      call = { video: !!log.video, title: log.video ? "Outgoing Video Call" : "Outgoing Call", sub: tm + " \u00b7 " + log.secs + " sec" };
+    } else {
+      call = { video: !!log.video, title: log.video ? "Canceled Video Call" : "Canceled Call", sub: tm };
+    }
+    draw({ me: true, t: log.t || Date.now(), call: call });
+  })();
 
   /* ===== menu ===== */
   var menu = document.getElementById("menu"), mback = document.getElementById("mback");
@@ -302,7 +438,6 @@ body.wp::before{display:none}
     closeMenu();
     location.href = "call.html?start=1&video=1" + (uid ? "&uid=" + encodeURIComponent(uid) : "");
   });
-  document.getElementById("mAdd").addEventListener("click", function(){ closeMenu(); toast("Added to contacts"); });
 
   // search
   var sbar = document.getElementById("sbar"), sinput = document.getElementById("sinput");
@@ -335,16 +470,32 @@ body.wp::before{display:none}
   });
   document.getElementById("mDel").addEventListener("click", function(){
     closeMenu();
-    if (confirm("Delete this chat?")) location.href = "index.html";
+    if (!confirm("Delete this chat?")) return;
+    var bs = msgs.querySelectorAll(".bubble"); for (var i = 0; i < bs.length; i++) bs[i].remove();
+    toast("Chat deleted");
   });
-  document.getElementById("mBlock").addEventListener("click", function(){
-    closeMenu();
-    blocked = !blocked;
+  // Add Contact / Block User (bar + menu duitai ekoi kaj kore)
+  var cbar = document.getElementById("cbar"), inContacts = false;
+  function addContact(){
+    if (inContacts) { toast("Already in contacts"); return; }
+    inContacts = true;
+    cbar.classList.remove("show");
+    document.getElementById("icSub").textContent = "Contact";
+    toast("Added to contacts");
+  }
+  function setBlocked(v){
+    blocked = v;
     document.getElementById("mBlockT").textContent = blocked ? "Unblock user" : "Block user";
+    document.getElementById("cbBlock").textContent = blocked ? "Unblock User" : "Block User";
     input.disabled = blocked;
     input.placeholder = blocked ? "You blocked this user" : "Message";
     toast(blocked ? "User blocked" : "User unblocked");
-  });
+  }
+  document.getElementById("cbAdd").addEventListener("click", addContact);
+  document.getElementById("cbBlock").addEventListener("click", function(){ setBlocked(!blocked); });
+  document.getElementById("cbClose").addEventListener("click", function(){ cbar.classList.remove("show"); });
+  document.getElementById("mAdd").addEventListener("click", function(){ closeMenu(); addContact(); });
+  document.getElementById("mBlock").addEventListener("click", function(){ closeMenu(); setBlocked(!blocked); });
 })();
 </script>
 </body>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f1">
+<title>Arohi Keya</title>
+<style>
+:root{--blue:#1c8adb;--text:#000;--sub:#8a8d90}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{font-family:Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--text);
+  background:
+    radial-gradient(circle at 12% 18%,rgba(255,255,255,.10) 0 14px,transparent 15px),
+    radial-gradient(circle at 78% 42%,rgba(255,255,255,.10) 0 20px,transparent 21px),
+    radial-gradient(circle at 30% 78%,rgba(255,255,255,.10) 0 16px,transparent 17px),
+    radial-gradient(circle at 88% 88%,rgba(255,255,255,.10) 0 22px,transparent 23px),
+    linear-gradient(170deg,#6fae8a 0%,#9dc686 45%,#d4dc86 100%);
+  background-attachment:fixed}
+
+/* card */
+.card{background:#fff;border-radius:22px;margin:15px;padding:30px 18px 24px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.avatar{width:104px;height:104px;border-radius:50%;overflow:hidden;margin:0 auto;background:#5cb8e6;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:500;color:#fff;cursor:pointer}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.name{font-size:26px;font-weight:700;margin-top:20px;word-break:break-word}
+.user{font-size:17px;color:var(--sub);margin-top:6px}
+.bio{font-size:18px;line-height:1.55;margin-top:14px;word-break:break-word}
+.send{display:inline-block;margin-top:26px;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;font-size:16px;letter-spacing:.3px;text-transform:uppercase;padding:13px 40px;border-radius:26px;transition:opacity .15s}
+.send:active{opacity:.8}
+.note{color:var(--sub);font-size:16px;line-height:1.35;margin-top:20px}
+.note b{color:#7d8083}
+
+/* guest account modal */
+#gm{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:22px}
+#gm.open{display:flex}
+#gm .box{width:100%;max-width:340px;background:#fff;border-radius:20px;padding:22px 18px 18px;text-align:center}
+#gm h3{font-size:20px;margin-bottom:4px}
+#gm p{font-size:14px;color:var(--sub);margin-bottom:12px;line-height:1.35}
+#gm .kv{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f1f4f6;border-radius:12px;padding:10px 12px;margin-top:8px;text-align:left}
+#gm .kv span{font-size:12.5px;color:var(--sub);flex:none}
+#gm .kv b{font-size:14.5px;word-break:break-all;user-select:all;text-align:right}
+#gm button{width:100%;height:46px;border:0;border-radius:23px;font-size:15.5px;font-weight:700;cursor:pointer;margin-top:10px;font-family:inherit}
+#gm .go{background:var(--blue);color:#fff;margin-top:14px}
+#gm .cp{background:#e6eef5;color:#1c6fb0}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="avatar" id="avatar"></div>
+  <div class="name" id="name"></div>
+  <div class="user" id="user"></div>
+  <div class="bio" id="bio"></div>
+  <a class="send" id="send" href="chat.html">Send Message</a>
+  <div class="note">If you have an account, you can contact <b id="name2"></b> right away.</div>
+</div>
+
+
+<div id="gm"><div class="box">
+  <h3>Account toiri hoyeche</h3>
+  <p>Eta save kore rakho, pore login korte lagbe.</p>
+  <div class="kv"><span>Username</span><b id="gUser"></b></div>
+  <div class="kv"><span>Login email</span><b id="gMail"></b></div>
+  <div class="kv"><span>Password</span><b id="gPass"></b></div>
+  <div class="kv"><span>User ID</span><b id="gUid"></b></div>
+  <button class="cp" id="gCopy" type="button">Copy</button>
+  <button class="go" id="gGo" type="button">Start Chat</button>
+</div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script>
+/* ====== Eikhane profile er info change korte parba (profile.html er sathe same) ====== */
+const PROFILE = {
+  name: "Arohi Keya",
+  username: "@arohi_keya",
+  bio: "Mobile: +880 1874467640",
+  photos: [
+    "https://i.ibb.co/ZDM3CDN/IMG-1f446fc5-66f2-4760-a8cf-e7e9b7db3743.jpg",
+    "https://i.ibb.co.com/ZDM3CDN/IMG-1f446fc5-66f2-4760-a8cf-e7e9b7db3743.jpg"
+  ]
+};
+const CHAT_PAGE = "chat.html", PROFILE_PAGE = "profile.html";
+/* Admin er UID (admin.html page khulle UID dekhabe). Eita boshale Send Message click korle user auto admin er chat e jabe. */
+const ADMIN_UID = "c8d2drwjU4dfTWggW22isDWZHKj2";
+
+const $ = id => document.getElementById(id);
+const UID = new URLSearchParams(location.search).get("uid") || "";
+const withUid = page => page + (UID ? "?uid=" + encodeURIComponent(UID) : "");
+
+document.title = PROFILE.name;
+$("name").textContent = PROFILE.name;
+$("name2").textContent = PROFILE.name;
+$("user").textContent = PROFILE.username;
+$("bio").textContent = PROFILE.bio;
+
+/* Send Message -> chat.html */
+$("send").href = CHAT_PAGE;   // click korlei sorasori chat.html
+$("avatar").onclick = () => location.href = withUid(PROFILE_PAGE);
+
+/* photo (ekta fail korle porerta, shesh e prothom okkhor) */
+const av = $("avatar");
+function loadPhoto(i) {
+  if (i >= PROFILE.photos.length) { av.textContent = PROFILE.name.trim()[0].toUpperCase(); return; }
+  const img = new Image();
+  img.alt = PROFILE.name;
+  img.referrerPolicy = "no-referrer";
+  img.onerror = () => { img.remove(); loadPhoto(i + 1); };
+  img.src = PROFILE.photos[i];
+  av.appendChild(img);
+}
+loadPhoto(0);
+
+/* ====== Send Message: login na thakle auto account (username + password + user id) ====== */
+const firebaseConfig = {
+  apiKey: "AIzaSyA8FQdGo-67I1RcuIt6qE0Qvi4zIONw1Cs",
+  authDomain: "dating-3182f.firebaseapp.com",
+  databaseURL: "https://dating-3182f-default-rtdb.firebaseio.com",
+  projectId: "dating-3182f",
+  appId: "1:442014957178:web:3eefba4ac486583c63c5c3"
+};
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(), rtdb = firebase.database();
+const CHAT_URL = CHAT_PAGE + "?uid=" + encodeURIComponent(ADMIN_UID);
+const authReady = new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); });
+
+function rnd(n) {
+  const c = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const a = new Uint32Array(n); crypto.getRandomValues(a);
+  return Array.from(a, x => c[x % c.length]).join("");
+}
+async function createGuest() {
+  const username = "user" + (10000 + Math.floor(Math.random() * 90000));
+  const email = username + "@arohi.chat", password = rnd(10);
+  const cred = await auth.createUserWithEmailAndPassword(email, password);
+  const uid = cred.user.uid;
+  try { await cred.user.updateProfile({ displayName: username }); } catch (_) {}
+  try { await rtdb.ref("users/" + uid).update({ name: username, email: email, createdAt: firebase.database.ServerValue.TIMESTAMP }); } catch (_) {}
+  const g = { username: username, email: email, password: password, uid: uid };
+  try { localStorage.setItem("guest_cred", JSON.stringify(g)); } catch (_) {}
+  return g;
+}
+function showCred(g) {
+  $("gUser").textContent = g.username; $("gMail").textContent = g.email;
+  $("gPass").textContent = g.password; $("gUid").textContent = g.uid;
+  $("gCopy").onclick = () => {
+    const t = "Username: " + g.username + "\nLogin email: " + g.email + "\nPassword: " + g.password + "\nUser ID: " + g.uid;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $("gCopy").textContent = "Copied"; }, () => { $("gCopy").textContent = "Copy hoy nai, screenshot nao"; });
+  };
+  $("gGo").onclick = () => { location.href = CHAT_URL; };
+  $("gm").classList.add("open");
+}
+/* Send Message e ar kono popup/account lage na: link ta sorasori chat.html e niye jay */
+</script>
+
+<script src="topbar.js"></script>  
+</body>
+</html>
