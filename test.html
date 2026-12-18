@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Video Autoplay Test</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#111;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+
+#v{
+  position:fixed;inset:0;width:100%;height:100%;
+  object-fit:cover;background:#000;
+  z-index:1;
+}
+
+#log{
+  position:fixed;top:0;left:0;right:0;
+  background:rgba(0,0,0,.85);
+  padding:12px;font-size:12px;line-height:1.55;
+  white-space:pre-wrap;word-break:break-word;
+  z-index:10;max-height:60%;overflow:auto;
+  border-bottom:2px solid #333;
+  font-family:Menlo,Consolas,monospace;
+}
+.ok{color:#4ade80;font-weight:700}
+.err{color:#f87171;font-weight:700}
+.warn{color:#fbbf24}
+.info{color:#93c5fd}
+
+#tap{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.88);
+  display:none;align-items:center;justify-content:center;
+  flex-direction:column;z-index:20;
+  text-align:center;padding:30px;cursor:pointer;
+}
+#tap h2{font-size:22px;margin-bottom:12px}
+#tap p{font-size:14px;color:#aaa;margin-bottom:24px;max-width:340px}
+#tap button{
+  font-size:18px;padding:16px 40px;border:0;border-radius:40px;
+  background:#fff;color:#111;font-weight:700;cursor:pointer;
+}
+#tap button:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     এখানে ভিডিও URL বদলান (একবারে শুধু একটা লিংক)
+     নিচের ৩টা লিংকের যেকোনো একটা বেছে নিন:
+     ============================================================ -->
+<video
+  id="v"
+  muted
+  playsinline
+  autoplay
+  loop
+  preload="auto"
+  webkit-playsinline
+  src="https://res.cloudinary.com/z3ctovxd/video/upload/v1796319850/VID_20261203_234028.mp4"
+></video>
+
+<div id="log">▶️ টেস্ট শুরু হচ্ছে...\n</div>
+
+<div id="tap">
+  <h2>🔒 Autoplay ব্লকড</h2>
+  <p>ব্রাউজার ভিডিও চালাতে দেয়নি। নিচের বাটনে ক্লিক করুন।</p>
+  <button id="tapBtn">▶️ ট্যাপ করে চালান</button>
+</div>
+
+<script>
+const v = document.getElementById('v');
+const logEl = document.getElementById('log');
+const tap = document.getElementById('tap');
+const lines = [];
+
+function say(msg, cls) {
+  const t = new Date().toLocaleTimeString('en-GB', {hour12:false});
+  const line = '[' + t + '] ' + msg;
+  lines.push(cls ? '<span class="' + cls + '">' + line + '</span>' : line);
+  logEl.innerHTML = lines.join('\n');
+  logEl.scrollTop = logEl.scrollHeight;
+  console.log(line);
+}
+
+/* ---------- ভিডিও ইভেন্ট লিসেনার ---------- */
+v.addEventListener('loadstart',       () => say('loadstart → লোড শুরু', 'info'));
+v.addEventListener('progress',        () => say('progress → ডেটা আসছে', 'info'), { once: true });
+v.addEventListener('loadedmetadata',  () => say(
+  'loadedmetadata ✅ dur=' + (v.duration || 0).toFixed(2) + 's | size=' + v.videoWidth + '×' + v.videoHeight,
+  'ok'
+));
+v.addEventListener('loadeddata',      () => say('loadeddata ✅', 'ok'));
+v.addEventListener('canplay',         () => say('canplay ✅', 'ok'));
+v.addEventListener('canplaythrough',  () => say('canplaythrough ✅', 'ok'));
+v.addEventListener('playing',         () => say('▶️ PLAYING ✅ ভিডিও চলছে!', 'ok'));
+v.addEventListener('pause',           () => say('⏸ pause', 'warn'));
+v.addEventListener('waiting',         () => say('waiting → বাফার হচ্ছে...', 'warn'), { once: true });
+v.addEventListener('stalled',         () => say('stalled ⚠️ স্টল হয়েছে', 'warn'), { once: true });
+v.addEventListener('suspend',         () => say('suspend', 'info'), { once: true });
+v.addEventListener('emptied',         () => say('emptied', 'warn'));
+v.addEventListener('abort',           () => say('abort ⚠️', 'err'));
+
+v.addEventListener('error', () => {
+  const e = v.error;
+  let msg = '❌ ERROR code=' + (e ? e.code : '?');
+  let hint = '';
+  if (e && e.code === 1) { msg += ' (MEDIA_ERR_ABORTED)'; hint = 'ভিডিও লোড বাতিল হয়েছে'; }
+  if (e && e.code === 2) { msg += ' (MEDIA_ERR_NETWORK)'; hint = 'নেটওয়ার্ক / URL সমস্যা'; }
+  if (e && e.code === 3) { msg += ' (MEDIA_ERR_DECODE)';  hint = 'ফাইল ডিকোড করা যাচ্ছে না (corrupt)'; }
+  if (e && e.code === 4) { msg += ' (MEDIA_ERR_SRC_NOT_SUPPORTED)'; hint = '❌ কোডেক সাপোর্ট করে না — HEVC/H.265 ফাইল!'; }
+  say(msg, 'err');
+  if (hint) say('   ↳ ' + hint, 'err');
+  if (e && e.message) say('   message: ' + e.message, 'err');
+});
+
+/* ---------- play() চেষ্টা ---------- */
+function tryPlay() {
+  say('play() ডাকছি...', 'info');
+  const p = v.play();
+  if (p && p.then) {
+    p.then(() => say('play() → resolved ✅', 'ok'))
+     .catch(err => {
+        say('play() → REJECTED: ' + err.name, 'err');
+        say('   message: ' + err.message, 'err');
+        if (err.name === 'NotAllowedError') {
+          tap.style.display = 'flex';
+        } else if (err.name === 'NotSupportedError') {
+          say('   ↳ ফাইল/কোডেক সাপোর্ট নেই', 'err');
+        }
+     });
+  }
+}
+
+/* ---------- ট্যাপ ফলব্যাক ---------- */
+document.getElementById('tapBtn').onclick = (e) => {
+  e.stopPropagation();
+  tap.style.display = 'none';
+  tryPlay();
+};
+
+/* ---------- স্টার্ট ---------- */
+say('═══════════════════════', 'info');
+say('টেস্ট শুরু', 'info');
+say('URL: ' + v.currentSrc, 'info');
+say('muted=' + v.muted + ' | autoplay=' + v.autoplay + ' | loop=' + v.loop, 'info');
+say('═══════════════════════', 'info');
+
+setTimeout(tryPlay, 100);
+
+/* ---------- ১০ সেকেন্ড পর স্ট্যাটাস ---------- */
+setTimeout(() => {
+  say('═══════════════════════', 'info');
+  say('১০ সেকেন্ড পর স্ট্যাটাস:', 'info');
+  say('currentTime = ' + v.currentTime.toFixed(2) + 's', 'info');
+  say('paused = ' + v.paused, 'info');
+  say('readyState = ' + v.readyState + ' (4=সব ঠিক)', v.readyState === 4 ? 'ok' : 'warn');
+  say('networkState = ' + v.networkState, 'info');
+  if (v.currentTime > 0 && !v.paused) {
+    say('🎉 সিদ্ধান্ত: ভিডিও ঠিকমতো চলছে!', 'ok');
+  } else {
+    say('⚠️ সিদ্ধান্ত: ভিডিও চলছে না — উপরের এরর দেখুন', 'err');
+  }
+  say('═══════════════════════', 'info');
+}, 10000);
+</script>
+
+</body>
+</html>

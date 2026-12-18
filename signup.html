@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Create Account</title>
+<style>
+:root{--blue:#1c8adb;--text:#000;--sub:#8a8d90;--bg:#f4f4f1}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;font-family:Roboto,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(170deg,#6fae8a 0%,#9dc686 45%,#d4dc86 100%);padding:20px}
+
+.container{background:#fff;width:100%;max-width:400px;border-radius:22px;padding:30px 24px;box-shadow:0 10px 25px rgba(0,0,0,.1);position:relative;overflow:hidden}
+h2{text-align:center;color:var(--text);margin-bottom:24px;font-size:24px}
+.input-group{margin-bottom:16px}
+.input-group label{display:block;font-size:14px;color:var(--sub);margin-bottom:6px;font-weight:500}
+.input-group input{width:100%;height:48px;border:1.5px solid #e0e0e0;border-radius:12px;padding:0 16px;font-size:15px;outline:none;transition:border .2s}
+.input-group input:focus{border-color:var(--blue)}
+
+.btn{width:100%;height:50px;background:var(--blue);color:#fff;border:0;border-radius:25px;font-size:16px;font-weight:700;cursor:pointer;margin-top:10px;transition:opacity .2s;display:flex;align-items:center;justify-content:center}
+.btn:active{opacity:.8}
+.btn:disabled{background:#a0c4e0;cursor:not-allowed}
+
+/* Success Box */
+#successBox{display:none;flex-direction:column;align-items:center;text-align:center;animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.success-icon{width:64px;height:64px;background:#e8f5e9;color:#4caf50;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:16px}
+.success-title{font-size:20px;font-weight:700;margin-bottom:6px}
+.success-desc{font-size:14px;color:var(--sub);margin-bottom:20px}
+
+.info-card{width:100%;background:#f8f9fa;border:1px solid #e9ecef;border-radius:14px;padding:16px;text-align:left;margin-bottom:20px}
+.info-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed #dcdcdc}
+.info-row:last-child{margin-bottom:0;padding-bottom:0;border-bottom:0}
+.info-label{font-size:13px;color:var(--sub)}
+.info-val{font-size:14.5px;font-weight:600;color:#000;word-break:break-all;text-align:right;max-width:65%;user-select:all}
+
+.copy-btn{background:#e6eef5;color:#1c6fb0;border:0;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;margin-top:5px;width:100%}
+.copy-btn:active{background:#d0e0ef}
+
+.login-link{font-size:14px;color:var(--sub);text-align:center;margin-top:20px}
+.login-link a{color:var(--blue);text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Form Section -->
+  <div id="formSection">
+    <h2>Create Account</h2>
+    <form id="signupForm">
+      <div class="input-group">
+        <label>Full Name</label>
+        <input type="text" id="name" placeholder="Enter your name" required>
+      </div>
+      <div class="input-group">
+        <label>Email Address</label>
+        <input type="email" id="email" placeholder="Enter email" required>
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Min 6 characters" required minlength="6">
+      </div>
+      <button type="submit" class="btn" id="submitBtn">Sign Up</button>
+    </form>
+    <div class="login-link">
+      Already have an account? <a href="login.html">Login</a>
+    </div>
+  </div>
+
+  <!-- Success Section (Initially Hidden) -->
+  <div id="successBox">
+    <div class="success-icon">✓</div>
+    <div class="success-title">Account Created!</div>
+    <div class="success-desc">আপনার অ্যাকাউন্ট তৈরি হয়েছে। নিচের তথ্যগুলো সেভ করে রাখুন।</div>
+    
+    <div class="info-card">
+      <div class="info-row">
+        <span class="info-label">Name</span>
+        <span class="info-val" id="outName"></span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Email</span>
+        <span class="info-val" id="outEmail"></span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">User ID (UID)</span>
+        <span class="info-val" id="outUid" style="color:#1c8adb"></span>
+      </div>
+    </div>
+
+    <button class="copy-btn" id="copyUid">Copy User ID (UID)</button>
+    <button class="btn" id="goHome" style="margin-top:12px;background:#4caf50">Go to Home</button>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyA8FQdGo-67I1RcuIt6qE0Qvi4zIONw1Cs",
+  authDomain: "dating-3182f.firebaseapp.com",
+  databaseURL: "https://dating-3182f-default-rtdb.firebaseio.com",
+  projectId: "dating-3182f",
+  appId: "1:442014957178:web:3eefba4ac486583c63c5c3"
+};
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+const $ = id => document.getElementById(id);
+
+$("signupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  
+  const name = $("name").value.trim();
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  const btn = $("submitBtn");
+
+  if (!name || !email || !password) return;
+
+  btn.textContent = "Creating...";
+  btn.disabled = true;
+
+  try {
+    // ১. ফায়ারবেস অথেনটিকেশনে ইউজার তৈরি করা
+    const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+    const user = userCredential.user;
+    const uid = user.uid;
+
+    // ২. ইউজারের নাম প্রোফাইলে সেট করা
+    await user.updateProfile({ displayName: name });
+
+    // ৩. ফায়ারবেস ডাটাবেসে ডাটা সেভ করা (আপনার আগের স্ক্রিনশটের ফরম্যাট অনুযায়ী)
+    const userData = {
+      name: name,
+      email: email,
+      photo: "", // পরবর্তীতে প্রোফাইল পেজ থেকে আপডেট করতে পারবেন
+      userId: uid, // আপনার ডাটাবেসে userId ফিল্ডও ছিল
+      createdAt: firebase.database.ServerValue.TIMESTAMP
+    };
+
+    // users নোডে সেভ
+    await db.ref("users/" + uid).set(userData);
+    
+    // publicUsers নোডেও সেভ (যাতে চ্যাট পেজে ডাটা পাওয়া যায়)
+    await db.ref("publicUsers/" + uid).set({
+      name: name,
+      photo: "",
+      userId: uid,
+      level: 0
+    });
+
+    // ৪. সাকসেস স্ক্রিন দেখানো
+    $("formSection").style.display = "none";
+    $("successBox").style.display = "flex";
+    
+    $("outName").textContent = name;
+    $("outEmail").textContent = email;
+    $("outUid").textContent = uid;
+
+    // UID কপি করার বাটন লজিক
+    $("copyUid").onclick = () => {
+      navigator.clipboard.writeText(uid).then(() => {
+        $("copyUid").textContent = "Copied!";
+        setTimeout(() => $("copyUid").textContent = "Copy User ID (UID)", 2000);
+      });
+    };
+
+    // হোম পেজে যাওয়ার লজিক (এখানে uid প্যারামিটার দিয়ে পাঠাচ্ছি)
+    $("goHome").onclick = () => {
+      window.location.href = "index.html?uid=" + uid;
+    };
+
+  } catch (error) {
+    console.error(error);
+    btn.textContent = "Sign Up";
+    btn.disabled = false;
+
+    // এরর মেসেজ হ্যান্ডেল করা
+    let msg = "Something went wrong!";
+    if (error.code === "auth/email-already-in-use") msg = "This email is already registered.";
+    else if (error.code === "auth/weak-password") msg = "Password should be at least 6 characters.";
+    else if (error.code === "auth/invalid-email") msg = "Please enter a valid email address.";
+    
+    alert(msg);
+  }
+});
+</script>
+
+</body>
+</html>
